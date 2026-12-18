@@ -1,0 +1,64 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only used by the release step on tags
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SDK_REF: v1.2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The SDK checkout plus the Zig compiler it downloads on first use (~50 MB).
+      - name: Cache SDK and toolchain
+        uses: actions/cache@v4
+        with:
+          path: .sdk
+          key: mpc-sdk-${{ env.SDK_REF }}-${{ runner.os }}-v1
+
+      - name: Build, test, package
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            export BUILD_SUFFIX="$(git rev-parse --short HEAD)"
+          fi
+          bash scripts/build.sh
+
+      - name: Upload plugin for the SD card
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrumGrid-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          path: dist/package/
+          if-no-files-found: error
+
+      - name: Upload sound preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrumGrid-sounds-${{ github.sha }}
+          path: dist/sounds.wav
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --title "DrumGrid $GITHUB_REF_NAME" \
+            --notes-file dist/RELEASE_NOTES.md
