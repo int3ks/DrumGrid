@@ -75,8 +75,8 @@ step "Host simulator test"
 "$HOST_SIM" "$NATIVE" test --seconds 3
 
 step "Pad grid test"
-"${CXX:-c++}" -std=c++17 -O1 -I"$SDK_DIR/framework" "$ROOT/tests/pad_grid_test.cpp" -ldl -o "$SDK_DIR/pad_grid_test"
-"$SDK_DIR/pad_grid_test" "$NATIVE"
+"${CXX:-c++}" -std=c++17 -O1 -I"$SDK_DIR/framework" "$ROOT/tests/pad_grid_test.cpp" -ldl -o "$SDK_DIR/.sdk-tools/pad_grid_test"
+"$SDK_DIR/.sdk-tools/pad_grid_test" "$NATIVE"
 
 rm -rf "$DIST"
 mkdir -p "$DIST"
