@@ -15,6 +15,7 @@
 #   SDK_DIR       where the SDK is cloned (default: .sdk)
 #   BUILD_SUFFIX  appended to the zip name, e.g. a commit id for test builds
 #   PYTHON        python interpreter (default: python3)
+#   CXX           C++ compiler for the pad grid test (default: c++)
 
 set -euo pipefail
 
@@ -72,6 +73,10 @@ NATIVE="$(ls "$SDK_DIR"/plugins/DrumGrid/build/native/drumgrid.* | head -n 1)"
 
 step "Host simulator test"
 "$HOST_SIM" "$NATIVE" test --seconds 3
+
+step "Pad grid test"
+"${CXX:-c++}" -std=c++17 -O1 -I"$SDK_DIR/framework" "$ROOT/tests/pad_grid_test.cpp" -ldl -o "$SDK_DIR/pad_grid_test"
+"$SDK_DIR/pad_grid_test" "$NATIVE"
 
 rm -rf "$DIST"
 mkdir -p "$DIST"

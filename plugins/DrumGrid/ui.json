@@ -1,6 +1,6 @@
 {
   "kit": "amber",
-  "qlinkGroups": "rows",
+  "qlinkGroups": "columns",
   "pages": [
     {
       "name": "STEPS",
@@ -11,32 +11,7 @@
           "overlay": "menu"
         },
         {
-          "param": "Page",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
-          "param": "Length",
-          "widget": "switch"
-        },
-        {
-          "param": "Swing",
-          "widget": "knob"
-        },
-        {
           "param": "Step 1",
-          "widget": "switch"
-        },
-        {
-          "param": "Step 2",
-          "widget": "switch"
-        },
-        {
-          "param": "Step 3",
-          "widget": "switch"
-        },
-        {
-          "param": "Step 4",
           "widget": "switch"
         },
         {
@@ -44,24 +19,698 @@
           "widget": "switch"
         },
         {
+          "param": "Master",
+          "widget": "fader"
+        },
+        {
+          "param": "Page",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Step 2",
+          "widget": "switch"
+        },
+        {
           "param": "Step 6",
+          "widget": "switch"
+        },
+        "empty",
+        {
+          "param": "Length",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 3",
           "widget": "switch"
         },
         {
           "param": "Step 7",
           "widget": "switch"
         },
+        "empty",
+        {
+          "param": "Swing",
+          "widget": "knob"
+        },
+        {
+          "param": "Step 4",
+          "widget": "switch"
+        },
         {
           "param": "Step 8",
           "widget": "switch"
         },
+        "empty"
+      ]
+    },
+    {
+      "name": "GRID",
+      "controls": [
         {
-          "param": "Master",
-          "widget": "fader"
+          "param": "Lane",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Pad In",
+          "widget": "knob"
         },
         "empty",
         "empty",
+        {
+          "param": "Pads",
+          "widget": "switch"
+        },
+        {
+          "param": "Pad XY",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Pad Note",
+          "widget": "knob"
+        },
+        {
+          "param": "Pad Axes",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Pad Order",
+          "widget": "switch"
+        },
+        {
+          "param": "Pad Flip",
+          "widget": "switch"
+        },
+        "empty",
         "empty"
+      ],
+      "art": [
+        {
+          "image": "grid_bg.png",
+          "x": 663,
+          "y": 45,
+          "w": 598,
+          "h": 559
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G1",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G2",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G3",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G4",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G5",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G6",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G7",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 49,
+          "w": 60,
+          "h": 60,
+          "param": "G8",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G9",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G10",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G11",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G12",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G13",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G14",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G15",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 113,
+          "w": 60,
+          "h": 60,
+          "param": "G16",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G17",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G18",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G19",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G20",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G21",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G22",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G23",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 185,
+          "w": 60,
+          "h": 60,
+          "param": "G24",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G25",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G26",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G27",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G28",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G29",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G30",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G31",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 249,
+          "w": 60,
+          "h": 60,
+          "param": "G32",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G33",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G34",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G35",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G36",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G37",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G38",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G39",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 321,
+          "w": 60,
+          "h": 60,
+          "param": "G40",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G41",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G42",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G43",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G44",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G45",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G46",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G47",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 385,
+          "w": 60,
+          "h": 60,
+          "param": "G48",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G49",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G50",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G51",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G52",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G53",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G54",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G55",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 457,
+          "w": 60,
+          "h": 60,
+          "param": "G56",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 693,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G57",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 757,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G58",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 829,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G59",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 893,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G60",
+          "frames": 2
+        },
+        {
+          "image": "cell_beat.png",
+          "x": 965,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G61",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1029,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G62",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1101,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G63",
+          "frames": 2
+        },
+        {
+          "image": "cell.png",
+          "x": 1165,
+          "y": 521,
+          "w": 60,
+          "h": 60,
+          "param": "G64",
+          "frames": 2
+        },
+        {
+          "image": "play_row.png",
+          "x": 669,
+          "y": 49,
+          "w": 12,
+          "h": 532,
+          "param": "Play Row",
+          "frames": 9
+        },
+        {
+          "image": "play_col.png",
+          "x": 693,
+          "y": 587,
+          "w": 532,
+          "h": 12,
+          "param": "Play Col",
+          "frames": 9
+        }
       ]
     },
     {
@@ -73,47 +722,47 @@
           "overlay": "menu"
         },
         {
-          "param": "Page",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
           "param": "Vel 1",
-          "widget": "fader"
-        },
-        {
-          "param": "Vel 2",
-          "widget": "fader"
-        },
-        {
-          "param": "Vel 3",
-          "widget": "fader"
-        },
-        {
-          "param": "Vel 4",
           "widget": "fader"
         },
         {
           "param": "Vel 5",
           "widget": "fader"
         },
+        "empty",
+        {
+          "param": "Page",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Vel 2",
+          "widget": "fader"
+        },
         {
           "param": "Vel 6",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Vel 3",
           "widget": "fader"
         },
         {
           "param": "Vel 7",
           "widget": "fader"
         },
+        "empty",
+        "empty",
+        {
+          "param": "Vel 4",
+          "widget": "fader"
+        },
         {
           "param": "Vel 8",
           "widget": "fader"
         },
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
         "empty"
       ]
     },
@@ -125,31 +774,7 @@
           "widget": "fader"
         },
         {
-          "param": "Snare Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "Clap Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "CHat Lvl",
-          "widget": "fader"
-        },
-        {
           "param": "OHat Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "LTom Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "HTom Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "Perc Lvl",
           "widget": "fader"
         },
         {
@@ -157,19 +782,19 @@
           "widget": "fader"
         },
         {
-          "param": "Shaker Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "Cowbell Lvl",
-          "widget": "fader"
-        },
-        {
-          "param": "Crash Lvl",
-          "widget": "fader"
-        },
-        {
           "param": "Ride Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Snare Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "LTom Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Shaker Lvl",
           "widget": "fader"
         },
         {
@@ -177,7 +802,31 @@
           "widget": "fader"
         },
         {
+          "param": "Clap Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "HTom Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Cowbell Lvl",
+          "widget": "fader"
+        },
+        {
           "param": "Bongo Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "CHat Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Perc Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Crash Lvl",
           "widget": "fader"
         },
         {
@@ -195,37 +844,7 @@
           "polarity": "bipolar"
         },
         {
-          "param": "Snare Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Clap Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "CHat Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
           "param": "OHat Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LTom Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "HTom Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Perc Tune",
           "widget": "knob",
           "polarity": "bipolar"
         },
@@ -235,22 +854,22 @@
           "polarity": "bipolar"
         },
         {
-          "param": "Shaker Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Cowbell Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Crash Tune",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
           "param": "Ride Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Snare Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LTom Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Shaker Tune",
           "widget": "knob",
           "polarity": "bipolar"
         },
@@ -260,7 +879,37 @@
           "polarity": "bipolar"
         },
         {
+          "param": "Clap Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "HTom Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Cowbell Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
           "param": "Bongo Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "CHat Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Perc Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Crash Tune",
           "widget": "knob",
           "polarity": "bipolar"
         },
@@ -279,31 +928,7 @@
           "widget": "knob"
         },
         {
-          "param": "Snare Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "Clap Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "CHat Decay",
-          "widget": "knob"
-        },
-        {
           "param": "OHat Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "LTom Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "HTom Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "Perc Decay",
           "widget": "knob"
         },
         {
@@ -311,19 +936,19 @@
           "widget": "knob"
         },
         {
-          "param": "Shaker Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "Cowbell Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "Crash Decay",
-          "widget": "knob"
-        },
-        {
           "param": "Ride Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Snare Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "LTom Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Shaker Decay",
           "widget": "knob"
         },
         {
@@ -331,13 +956,136 @@
           "widget": "knob"
         },
         {
+          "param": "Clap Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "HTom Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Cowbell Decay",
+          "widget": "knob"
+        },
+        {
           "param": "Bongo Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "CHat Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Perc Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Crash Decay",
           "widget": "knob"
         },
         {
           "param": "Clave Decay",
           "widget": "knob"
         }
+      ]
+    },
+    {
+      "name": "DRIVE",
+      "controls": [
+        {
+          "param": "Kick Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "OHat Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Rim Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Ride Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Snare Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "LTom Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Shaker Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Conga Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Clap Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "HTom Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Cowbell Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Bongo Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "CHat Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Perc Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Crash Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Clave Drive",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "FX",
+      "controls": [
+        {
+          "param": "Bus Drive",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Bus Tone",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Master",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty"
       ]
     }
   ],

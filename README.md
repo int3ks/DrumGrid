@@ -4,14 +4,14 @@ Drum-Instrument mit eigenem Step-Sequencer für die **Akai MPC Live III** (und a
 
 - 16 Lanes mit eingebautem, 909-inspiriertem Kit oder eigenen WAV-Samples
 - Step-Sequencer mit 16/32/64 Steps, Velocity pro Step und Swing, synchron zum Tempo der MPC
-- Level, Tune und Decay pro Lane
-- Experimentell: Steps über die Pads per MIDI setzen (16 Pads × 4 Quadranten = 64 Steps)
+- Level, Tune, Decay und Drive pro Lane, Bus Drive und Bus Tone auf der Summe
+- Experimentell: 16 Pads × 4 Viertel = 64 Steps (MPE), mit 8×8-Rasteransicht auf dem Touchscreen
 
 **Bedienung und Installation:** [plugins/DrumGrid/README.md](plugins/DrumGrid/README.md). Diese Anleitung liegt auch jedem Release-Zip bei.
 
 ## Stand
 
-Version 1.1.0 baut ohne Warnungen und besteht den Validator und alle Prüfungen des SDK-Host-Simulators. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 1.2.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pad-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 
@@ -20,22 +20,22 @@ Version 1.1.0 baut ohne Warnungen und besteht den Validator und alle Prüfungen 
 **Release:** Ein Tag `v<version>` (passend zu `plugin.json`) erzeugt ein GitHub-Release mit dem MPC-Zip:
 
 ```bash
-git tag v1.1.0
+git tag v1.2.0
 ```
 
 ```bash
-git push origin v1.1.0
+git push origin v1.2.0
 ```
 
 ## Selbst bauen
 
-Voraussetzungen: Git, Bash, Python 3.9+. Den Compiler (Zig) lädt das SDK beim ersten Build selbst herunter.
+Voraussetzungen: Git, Bash, Python 3.9+, ein C++-Compiler (`c++`) für den Pad-Test. Den Compiler (Zig) lädt das SDK beim ersten Build selbst herunter.
 
 ```bash
 scripts/build.sh
 ```
 
-Das Skript prüft die Versionsnummern, klont das SDK (Tag `v1.2`) nach `.sdk/`, baut für ARM32, ARM64 und den eigenen Rechner, lässt den Validator und den Host-Simulator laufen und legt alles in `dist/` ab:
+Das Skript prüft die Versionsnummern, klont das SDK (Tag `v1.2`) nach `.sdk/`, baut für ARM32, ARM64 und den eigenen Rechner, lässt den Validator, den Host-Simulator und den Pad-Test laufen und legt alles in `dist/` ab:
 
 | Datei | Inhalt |
 |---|---|
@@ -49,10 +49,12 @@ Das Skript prüft die Versionsnummern, klont das SDK (Tag `v1.2`) nach `.sdk/`, 
 plugins/DrumGrid/     das Plugin (wird ins SDK kopiert und gebaut)
   src/                C++-Quellcode
   Content/            wird in den Plugin-Ordner auf der MPC kopiert
-  ui.json             Touchscreen-Seiten
+  ui.json             Touchscreen-Seiten (erzeugt von art.py)
+  art.py, assets/     Grafiken der GRID-Seite
   plugin.json         Metadaten (Name, Version, ID)
   README.md           Bedienungsanleitung
 scripts/build.sh      Build, Test, Paket
+tests/                Pad-/Raster-Test
 docs/TECHNIK.md       technische Notizen (Threads, Sequencer, Speicherformat)
 .github/workflows/    GitHub-Actions-Pipeline
 ```
