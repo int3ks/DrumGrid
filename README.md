@@ -1,55 +1,35 @@
-# DrumGrid
+# DrumGrid — MPC Step-Sequencer Instrument
 
-**Hersteller:** int3ks  
-**Aktuelle Quellversion:** 1.0.2 (909 Sample Update)  
-**Zielgerät:** Akai MPC Live III  
-**Plugin-Typ:** Instrument für das offizielle inMusic MPC Plugin Builder SDK  
-**Repository:** https://github.com/int3ks/DrumGrid
+**Manufacturer:** int3ks  
+**Target:** Akai MPC Live III (ARM64; SDK also emits ARM32)  
+**Version:** 1.0.2  
+**Type:** VST2 instrument plugin for the official inMusic MPC Plugin Builder SDK
 
-DrumGrid ist ein 16-spuriger, tempo-synchronisierter Drum-Stepsequencer mit bis zu 64 Steps. Die aktuelle Version enthält 16 eigens erzeugte, 909-inspirierte One-Shot-Samples. Es handelt sich ausdrücklich nicht um Originalaufnahmen oder extrahierte Samples einer Roland TR-909.
+DrumGrid is a 16-lane, tempo-synchronised step-sequencer instrument. It makes its own audio and therefore works within the MPC plugin model: plugins cannot send generated MIDI back to MPC tracks.
 
-## Aktueller Stand in Version 1.0.2
+## Included functionality
 
-- 16 Drum-Lanes: Kick, Snare, Clap, Closed Hat, Open Hat, Low Tom, High Tom, Perc, Rimshot, Shaker, Cowbell, Crash, Ride, Conga, Bongo und Clave.
-- 16 / 32 / 64 Steps (Sechzehntel).
-- Synchronisation mit dem MPC-Host-Transport (PPQ und Tempo).
-- Swing-Steuerung.
-- Step On/Off und Velocity für die editierbaren Steps.
-- Lautstärke pro Lane und Master-Lautstärke.
-- Pattern-State für 16 Lanes × 64 Steps.
-- MIDI-Audition: Kanäle 1–16, Noten 36–51 triggern die Lanes 1–16.
-- MIDI-Step-Eingabe: Kanal 16, Noten 36–99 sind als 16 Pads × 4 Quadranten definiert.
-- 16 WAV-Dateien, mono PCM, 16-bit, 44,1 kHz.
-- Sample-Daten sind zusätzlich in `plugins/DrumGrid/src/909_samples.h` eingebettet. Die Audio-Callback-Wiedergabe öffnet daher keine Dateien.
+- 16 synthesized drum/percussion lanes: Kick, Snare, Clap, Closed Hat, Open Hat, Low Tom, High Tom, Perc, Rim, Shaker, Cowbell, Crash, Ride, Conga, Bongo and Clave.
+- 16 / 32 / 64 sixteenth-note steps.
+- Host transport tempo and position sync (MPC PPQ clock).
+- Swing control.
+- Per-step on/off and per-step velocity.
+- Per-lane level controls and master level.
+- Pattern data stored in the plugin's extra state.
+- MIDI note audition: notes 36–51 on channels 1–16 trigger lanes 1–16.
+- MIDI step editing: channel 16, notes 36–99 represent 16 pads × 4 quadrants. Quadrants are ordered top-left, top-right, bottom-left, bottom-right and mapped to the contiguous 8×8 step grid. The incoming note velocity is stored when a step is turned on.
 
-## 909-Sample-Pack
+## MPC touchscreen pages
 
-Die WAV-Dateien liegen unter `plugins/DrumGrid/Content/`:
+- **STEPS:** select lane, page (1–8), pattern length and swing; toggle eight steps at a time; master level.
+- **VELOCITY:** edit the velocity of the eight visible steps.
+- **MIXER:** levels for all 16 lanes.
 
-- `909_kick.wav`
-- `909_snare.wav`
-- `909_clap.wav`
-- `909_closedhat.wav`
-- `909_openhat.wav`
-- `909_lowtom.wav`
-- `909_hightom.wav`
-- `909_perc.wav`
-- `909_rimshot.wav`
-- `909_shaker.wav`
-- `909_cowbell.wav`
-- `909_crash.wav`
-- `909_ride.wav`
-- `909_conga.wav`
-- `909_bongo.wav`
-- `909_clave.wav`
+## MPCe 16-pad / 64-step mapping
 
-Details: `plugins/DrumGrid/SAMPLES_909.md`.
+The logical grid is an 8×8 matrix. Each physical pad contributes four cells:
 
-## MPCe-Quadranten-Zuordnung
-
-Das logische Layout ist ein zusammenhängendes 8×8-Grid. Jeder MPCe-Pad repräsentiert vier Zellen:
-
-| Pad | Oben links | Oben rechts | Unten links | Unten rechts |
+| MPCe pad | Top-left | Top-right | Bottom-left | Bottom-right |
 |---:|---:|---:|---:|---:|
 | 1 | 1 | 2 | 9 | 10 |
 | 2 | 3 | 4 | 11 | 12 |
@@ -57,31 +37,103 @@ Das logische Layout ist ein zusammenhängendes 8×8-Grid. Jeder MPCe-Pad repräs
 | 4 | 7 | 8 | 15 | 16 |
 | 5 | 17 | 18 | 25 | 26 |
 
-Die Zuordnung setzt sich für Pads 6–16 fort. Im Code wird sie über die MIDI-Noten 36–99 auf MIDI-Kanal 16 abgebildet. **Wichtig:** Das ist die vereinbarte logische Zuordnung. Ob die MPC Live III diese Pad-/Quadranten-Events tatsächlich an das Plugin weiterleitet, muss am Gerät getestet werden.
+The same pattern continues for pads 6–16. MIDI channel 16 notes 36–99 encode pad-major order: four consecutive notes per pad, with quadrants TL, TR, BL, BR. The plugin translates that encoding into the 8×8 step index.
 
-## Touchscreen-Editor
+The MPC touchscreen skin still shows eight steps per page (eight pages total); the SDK skin format used here exposes a 4×4 control surface, so a simultaneous 8×8 touchscreen matrix is not implemented. Whether the MPCe pads send the required MIDI note events to an instrument plugin must be tested on the MPC Live III. **Physical pad RGB/LED feedback is not implemented or verified**; this code does not claim to control the MPC's pad lights.
 
-Die MPC-Oberfläche bietet weiterhin acht Steps pro Seite und acht Seiten. Ein gleichzeitiges 8×8-Touchscreen-Grid ist in der aktuellen Skin nicht umgesetzt. Die aktuelle Oberfläche umfasst die Seiten STEPS, VELOCITY und MIXER.
+## Build
 
-## Noch nicht implementiert / nicht verifiziert
+This is a plugin project folder, not a compiled binary. Get the official SDK:
 
-- Tune, Decay, Tone, Drive und weitere Klangparameter pro Instrument.
-- Auswahl beliebiger WAV-Dateien aus den MPC-internen Sample-Verzeichnissen.
-- Ein eigener Sample-Browser im Plugin.
-- Hardware-RGB-/LED-Steuerung der MPCe-Pads.
-- Verifizierte MPCe-MIDI-Weiterleitung zum Plugin.
-- Erfolgreicher SDK-Build, Host-Simulator-Test und Test auf einer MPC Live III.
+```bash
+git clone https://github.com/inmusic-software/mpc-plugin-builder-sdk.git
+cd mpc-plugin-builder-sdk
+```
 
-## Bauen
-
-1. Offizielles SDK klonen: `https://github.com/inmusic-software/mpc-plugin-builder-sdk`
-2. Den Ordner `plugins/DrumGrid/` aus diesem Projekt in den SDK-Ordner `plugins/` kopieren.
-3. Im SDK-Repository ausführen:
+Copy the `plugins/DrumGrid` folder from this archive into the SDK checkout's `plugins/` directory, then run:
 
 ```bash
 python tools/build.py plugins/DrumGrid
 ```
 
-Voraussetzung ist Python 3.9 oder neuer. Der erste Build kann zusätzliche Toolchains herunterladen. Installationsdetails und Einschränkungen stehen in `plugins/DrumGrid/README.md`.
+The build script generates the native host-simulator build and ARM32/ARM64 MPC libraries, plugin skins and a validated output folder. First build may download the Zig cross-compiler. Python 3.9+ is required.
 
-**Status:** Dieses Repository enthält Quellcode und Sample-Assets, keine fertig kompilierte MPC-Plugin-Binärdatei. Der Build und der Hardwaretest sind noch offen.
+## Installation auf der Akai MPC Live III
+
+DrumGrid muss speziell für das MPC-Betriebssystem gebaut werden. Ein normales Windows- oder macOS-VST2-Plugin kann nicht einfach auf der standalone MPC installiert werden.
+
+### 1. Plugin mit dem offiziellen MPC SDK bauen
+
+1. Lade das offizielle SDK herunter und richte es gemäß dessen Anleitung ein:
+   https://github.com/inmusic-software/mpc-plugin-builder-sdk
+2. Kopiere den Ordner `plugins/DrumGrid/` aus diesem Projekt in den Ordner `plugins/` deiner SDK-Installation.
+3. Öffne ein Terminal im Hauptverzeichnis des SDK und starte:
+
+   ```bash
+   python tools/build.py plugins/DrumGrid
+   ```
+
+4. Warte, bis der Build erfolgreich abgeschlossen ist. Der erste Build kann zusätzliche Build-Werkzeuge herunterladen.
+
+### 2. Den fertigen Plugin-Ordner kopieren
+
+Nach einem erfolgreichen Build liegt der fertige Plugin-Ordner hier:
+
+```text
+plugins/DrumGrid/build/int3ks - VST - DrumGrid/
+```
+
+Kopiere den **gesamten Ordner** `int3ks - VST - DrumGrid` auf einen USB-Stick oder eine SD-Karte. Lege ihn dort in einen Ordner mit dem Namen `VST2 Plugins` im Hauptverzeichnis des Datenträgers.
+
+Die Verzeichnisstruktur muss anschließend ungefähr so aussehen:
+
+```text
+USB-STICK/
+└── VST2 Plugins/
+    └── int3ks - VST - DrumGrid/
+        ├── plugin.json
+        ├── version.xml
+        ├── VST/
+        │   └── drumgrid-arm64.so
+        ├── Plugin Skins/
+        └── Content/
+```
+
+Wichtig: Kopiere nicht nur die `.so`-Datei. Der komplette Plugin-Ordner einschließlich Metadaten, Skin und Content muss erhalten bleiben.
+
+### 3. Externe Plugins auf der MPC aktivieren
+
+1. Verbinde den USB-Stick bzw. die SD-Karte mit der MPC Live III.
+2. Stelle sicher, dass auf der MPC eine kompatible MPC-OS-Version installiert ist (laut aktueller SDK-/inMusic-Anleitung MPC OS 3.10.1 oder neuer).
+3. Öffne **Preferences → Enhancements (Beta)**.
+4. Aktiviere **Enable Enhancements** und anschließend **External Plugin Support**. Beachte den dort angezeigten Beta-Hinweis.
+5. Erstelle eine Instrumentenspur und öffne die Plugin-Auswahl.
+6. Wähle **External Plugins → DrumGrid**.
+
+### 4. Eine neue Version installieren
+
+Wenn du später eine aktualisierte Version baust:
+
+1. Erstelle zuerst ein Backup deiner MPC-Projekte.
+2. Ersetze auf dem USB-Stick bzw. der SD-Karte den bisherigen Ordner `int3ks - VST - DrumGrid` durch den neu gebauten Ordner.
+3. Starte die MPC bei Bedarf neu. Falls die Plugin-Auswahl die neue Version nicht erkennt, entferne DrumGrid aus der Spur und lade es erneut.
+
+### Hinweise und Einschränkungen
+
+- Diese Anleitung beschreibt die Installation eines **erfolgreich kompilierten** MPC-Plugins. Das hier bereitgestellte ZIP enthält den Quellcode, nicht die fertige `.so`-Datei.
+- Ein erfolgreicher Build allein bestätigt noch nicht, dass alle Funktionen auf der MPC Live III korrekt laufen. DrumGrid muss anschließend auf dem Gerät getestet werden.
+- Drittanbieter-Plugins können laut Hersteller zu Audio-Problemen oder Abstürzen führen. Speichere dein MPC-Projekt vor dem Test.
+- Ein gewöhnliches Desktop-VST2-Plugin ist nicht automatisch mit der standalone MPC kompatibel; erforderlich ist der spezielle Build für MPC.
+
+## Validation status
+
+The source and project metadata are assembled against the current public SDK framework and example conventions. This environment could not clone the SDK or run its cross-compiler, so **the C++ build, SDK UI validator, host simulator and real MPC hardware have not yet been run**. Treat this as a complete first implementation source package, not as a verified installable plugin binary.
+
+## License
+
+MIT. Original DrumGrid source by int3ks. It uses only the official SDK framework and standard C++ library; no third-party DSP source is bundled.
+
+
+## Version 1.0.2 – 909-inspired samples
+
+DrumGrid now plays 16 original 909-inspired PCM one-shots. See `plugins/DrumGrid/SAMPLES_909.md` for the sample list and current limitations. The WAV assets are in `plugins/DrumGrid/Content/`; playback data is embedded in `src/909_samples.h`.
