@@ -1,0 +1,12 @@
+# DrumGrid - Sample-Zuordnung
+#
+# Pro Zeile: Lane = Datei
+# Lane:  kick, snare, clap, closedhat, openhat, lowtom, hightom, perc, rim,
+#        shaker, cowbell, crash, ride, conga, bongo, clave  (oder 1 bis 16)
+# Datei: relativ zum Content-Ordner oder ein absoluter Pfad, z.B. auf der
+#        internen Festplatte der MPC. Wo die liegt, steht nach dem ersten Laden
+#        in DrumGrid-Info.txt im Plugin-Ordner (Abschnitt "Folders").
+#
+# Beispiele (ohne # am Anfang aktiv):
+# kick  = Samples/meine-kick.wav
+# snare = /media/az0/Samples/Snare 01.wav

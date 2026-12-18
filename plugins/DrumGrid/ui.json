@@ -185,6 +185,160 @@
           "widget": "fader"
         }
       ]
+    },
+    {
+      "name": "TUNE",
+      "controls": [
+        {
+          "param": "Kick Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Snare Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Clap Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "CHat Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "OHat Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "LTom Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "HTom Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Perc Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Rim Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Shaker Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Cowbell Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Crash Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Ride Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Conga Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Bongo Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Clave Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        }
+      ]
+    },
+    {
+      "name": "DECAY",
+      "controls": [
+        {
+          "param": "Kick Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Snare Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Clap Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "CHat Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "OHat Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "LTom Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "HTom Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Perc Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Rim Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Shaker Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Cowbell Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Crash Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Ride Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Conga Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Bongo Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Clave Decay",
+          "widget": "knob"
+        }
+      ]
     }
   ],
   "style": {

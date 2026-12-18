@@ -1,43 +1,51 @@
-// DrumGrid - 16-lane sample-based step-sequencer instrument for Akai MPC
-// Manufacturer: int3ks | Version: 1.0.0 | SPDX-License-Identifier: MIT
+// DrumGrid - 16-lane step-sequencer drum instrument for Akai MPC
+// Manufacturer: int3ks | SPDX-License-Identifier: MIT
 //
 // Sequencer timing follows the MPC host transport (PPQ + tempo). The plugin
-// generates its own audio; it does not attempt to send MIDI back to MPC tracks.
+// makes its own audio; the MPC discards MIDI sent by plugins, so it sends none.
 //
-// MIDI:
-//   Channels 1-16, notes 36..51: audition drum lanes 1..16.
-//   Channel 16, notes 36..99: 16 MPCe pads x 4 quadrants toggle steps 1..64.
-//   Note order is pad-major, quadrant TL/TR/BL/BR; mapped to the 8x8 grid.
-//   MPCe MIDI routing and hardware RGB LED control are not assumed or verified.
-// Audio uses original 909-inspired one-shot samples embedded in 909_samples.h.
+// MIDI in:
+//   Channels 1-15, notes 36..51: play lanes 1..16 (other notes wrap every 16).
+//   Channel 16, notes 36..99:    toggle steps 1..64 of the selected lane
+//                                (16 pads x 4 quadrants, pad-major, TL/TR/BL/BR,
+//                                mapped to an 8x8 grid). Hardware not verified yet.
+//
+// Sounds: built-in synthesized kit (DrumKit.h); WAV files can replace any lane
+// (SampleLoader.h). Everything is loaded in the constructor, never in process().
 
 #include "mpc_plugin.h"
-#include "909_samples.h"
+#include "DrumKit.h"
+#include "SampleLoader.h"
 
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace
 {
-constexpr int kLanes = 16;
+using drumgrid::kNumLanes;
+using drumgrid::kLaneNames;
+
+constexpr int kLanes = kNumLanes;
 constexpr int kSteps = 64;
 constexpr int kEditorSteps = 8;
+constexpr int kPages = kSteps / kEditorSteps;
 
-// Translate a pad-major MIDI index (pad 0..15, quadrant 0..3) into the
-// user's contiguous 8x8 step grid. Quadrants: 0=TL, 1=TR, 2=BL, 3=BR.
-// Example: pad 0 -> steps 1,2,9,10; pad 1 -> 3,4,11,12.
-constexpr int mpcePadQuadrantToStep(int pad, int quadrant)
-{
-    return ((pad / 4) * 2 + (quadrant / 2)) * 8 +
-           (pad % 4) * 2 + (quadrant % 2);
-}
-constexpr float kPi = 3.14159265358979323846f;
 constexpr uint32_t kStateMagic = 0x44475244u; // "DRGD"
 constexpr uint32_t kStateVersion = 1u;
 
+constexpr int kLaneClosedHat = 3;
+constexpr int kLaneOpenHat = 4;
+
+constexpr float kRetriggerFadeMs = 2.0f;  // old voice fades out when a lane is retriggered
+constexpr float kChokeFadeMs = 8.0f;      // closed hat chokes the open hat
+constexpr float kOutputScale = 0.7f;   // ~-8 dBFS for one full-velocity hit at default settings
+
+// Parameter order must never change: the host and saved projects use these indices
+// and ids. New parameters are appended at the end.
 enum ParamIndex
 {
     kMaster = 0,
@@ -45,84 +53,102 @@ enum ParamIndex
     kPageSelect,
     kLength,
     kSwing,
-    kStep0,                 // 8 bools
-    kVelocity0 = kStep0 + kEditorSteps, // 8 ints
-    kLevel0 = kVelocity0 + kEditorSteps, // 16 floats
-    kNumParams = kLevel0 + kLanes
+    kStep0,                               // 8 bools
+    kVelocity0 = kStep0 + kEditorSteps,   // 8 ints
+    kLevel0 = kVelocity0 + kEditorSteps,  // 16 levels
+    kTune0 = kLevel0 + kLanes,            // 16 tunes (since 1.1.0)
+    kDecay0 = kTune0 + kLanes,            // 16 decays (since 1.1.0)
+    kNumParams = kDecay0 + kLanes
 };
 
-static const char* const kLaneNames[kLanes] = {
-    "Kick", "Snare", "Clap", "CHat", "OHat", "LTom", "HTom", "Perc",
-    "Rim", "Shaker", "Cowbell", "Crash", "Ride", "Conga", "Bongo", "Clave"
-};
+// Constant-power pan per lane (-1 left .. +1 right): kick, snare and clap centred.
+static const float kLanePan[kLanes] = {
+    0.0f, 0.0f, 0.0f, 0.2f, 0.2f, -0.25f, 0.25f, -0.15f,
+    -0.1f, 0.3f, -0.2f, -0.3f, 0.3f, -0.35f, 0.35f, 0.1f};
 
-static const float kBaseHz[kLanes] = {
-    52.0f, 185.0f, 950.0f, 7200.0f, 5100.0f, 105.0f, 165.0f, 620.0f,
-    780.0f, 6400.0f, 780.0f, 3400.0f, 4800.0f, 210.0f, 330.0f, 1450.0f
-};
-
-static const float kDecayMs[kLanes] = {
-    520.0f, 260.0f, 340.0f, 65.0f, 520.0f, 430.0f, 360.0f, 180.0f,
-    190.0f, 220.0f, 420.0f, 900.0f, 1100.0f, 280.0f, 230.0f, 100.0f
-};
-
-static const float kNoiseMix[kLanes] = {
-    0.08f, 0.82f, 1.0f, 1.0f, 1.0f, 0.06f, 0.05f, 0.30f,
-    0.55f, 1.0f, 0.18f, 0.92f, 0.85f, 0.12f, 0.10f, 0.38f
-};
-
-inline float clampf(float x, float lo, float hi)
+// Translate a pad-major index (pad 0..15, quadrant 0..3) into the contiguous
+// 8x8 step grid. Quadrants: 0=TL, 1=TR, 2=BL, 3=BR.
+// Example: pad 0 -> steps 1,2,9,10; pad 1 -> 3,4,11,12.
+constexpr int padQuadrantToStep(int pad, int quadrant)
 {
-    return x < lo ? lo : (x > hi ? hi : x);
+    return ((pad / 4) * 2 + (quadrant / 2)) * 8 + (pad % 4) * 2 + (quadrant % 2);
+}
+static_assert(padQuadrantToStep(0, 0) == 0 && padQuadrantToStep(0, 3) == 9, "pad mapping");
+static_assert(padQuadrantToStep(15, 3) == 63, "pad mapping");
+
+inline float clampf(float x, float lo, float hi) { return x < lo ? lo : (x > hi ? hi : x); }
+inline float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
+
+// Soft clip above 0.8 so stacked hits never exceed 1.0.
+inline float softClip(float x)
+{
+    const float a = std::fabs(x);
+    if (a <= 0.8f) return x;
+    const float y = 0.8f + 0.2f * std::tanh((a - 0.8f) / 0.2f);
+    return x < 0.0f ? -y : y;
 }
 
-inline float dbToGain(float db)
+struct Voice
 {
-    return std::pow(10.0f, db / 20.0f);
-}
-
-inline uint32_t xorshift32(uint32_t& s)
-{
-    s ^= s << 13;
-    s ^= s >> 17;
-    s ^= s << 5;
-    return s;
-}
-
-struct DrumVoice
-{
+    const drumgrid::Sample* sample = nullptr;
     bool active = false;
-    int lane = 0;
     double position = 0.0;
     double increment = 1.0;
-    float velocity = 0.0f;
+    float gain = 0.0f;
+    float env = 1.0f;
+    float envMul = 1.0f;
+    float fade = 1.0f;
+    float fadeStep = 0.0f;
 
-    void trigger(int newLane, float vel, double sampleRate, uint32_t /*seed*/)
+    void start(const drumgrid::Sample* s, double inc, float g, float decayMul)
     {
-        lane = mpc::clamp(newLane, 0, kLanes - 1);
-        active = true;
+        sample = s;
+        active = s != nullptr && s->frames() > 1;
         position = 0.0;
-        increment = drumgrid909::kSampleRate / (sampleRate > 1000.0 ? sampleRate : 44100.0);
-        velocity = clampf(vel, 0.0f, 1.0f);
+        increment = inc;
+        gain = g;
+        env = 1.0f;
+        envMul = decayMul;
+        fade = 1.0f;
+        fadeStep = 0.0f;
     }
 
-    float next(double /*sampleRate*/)
+    void release(float frames)
     {
-        if (!active) return 0.0f;
-        const size_t length = drumgrid909::kLengths[lane];
-        if (position >= static_cast<double>(length - 1))
-        {
-            active = false;
-            return 0.0f;
-        }
-
-        const size_t index = static_cast<size_t>(position);
-        const float frac = static_cast<float>(position - static_cast<double>(index));
-        const float a = static_cast<float>(drumgrid909::kSamples[lane][index]) / 32768.0f;
-        const float b = static_cast<float>(drumgrid909::kSamples[lane][index + 1]) / 32768.0f;
-        position += increment;
-        return (a + (b - a) * frac) * velocity;
+        if (active && fadeStep == 0.0f) fadeStep = 1.0f / (frames > 1.0f ? frames : 1.0f);
     }
+
+    inline void render(float& l, float& r)
+    {
+        const size_t i = static_cast<size_t>(position);
+        if (i + 1 >= sample->frames()) { active = false; return; }
+        const float f = static_cast<float>(position - static_cast<double>(i));
+        const float* L = sample->left.data();
+        const float a = L[i] + (L[i + 1] - L[i]) * f;
+        float b = a;
+        if (sample->stereo())
+        {
+            const float* R = sample->right.data();
+            b = R[i] + (R[i + 1] - R[i]) * f;
+        }
+        const float g = gain * env * fade;
+        l += a * g;
+        r += b * g;
+        position += increment;
+        env *= envMul;
+        if (fadeStep > 0.0f)
+        {
+            fade -= fadeStep;
+            if (fade <= 0.0f) active = false;
+        }
+        if (env < 1.0e-4f) active = false;
+    }
+};
+
+struct Lane
+{
+    Voice voices[2];
+    int current = 0;
 };
 } // namespace
 
@@ -132,13 +158,13 @@ public:
     DrumGrid() : mpc::Plugin(makeInfo())
     {
         // Parameter 0 must be harmless: the MPC nudges it on every load.
-        addParam(mpc::floatParam("master", "Master", -36.0f, 6.0f, -6.0f, "dB", 1));
+        addParam(mpc::floatParam("master", "Master", -36.0f, 6.0f, -3.0f, "dB", 1));
         std::vector<std::string> laneChoices;
         for (int i = 0; i < kLanes; ++i) laneChoices.emplace_back(kLaneNames[i]);
         addParam(mpc::choiceParam("lane", "Lane", laneChoices, 0));
 
         std::vector<std::string> pageChoices;
-        for (int i = 1; i <= 8; ++i) pageChoices.emplace_back(std::to_string(i));
+        for (int i = 1; i <= kPages; ++i) pageChoices.emplace_back(std::to_string(i));
         addParam(mpc::choiceParam("page", "Page", pageChoices, 0));
         addParam(mpc::choiceParam("length", "Length", {"16", "32", "64"}, 0));
         addParam(mpc::floatParam("swing", "Swing", 0.0f, 50.0f, 0.0f, "%", 0));
@@ -161,6 +187,18 @@ public:
             const std::string name = std::string(kLaneNames[i]) + " Lvl";
             addParam(mpc::floatParam(id.c_str(), name.c_str(), 0.0f, 100.0f, 80.0f, "%", 0));
         }
+        for (int i = 0; i < kLanes; ++i)
+        {
+            const std::string id = "tune_" + std::to_string(i + 1);
+            const std::string name = std::string(kLaneNames[i]) + " Tune";
+            addParam(mpc::floatParam(id.c_str(), name.c_str(), -12.0f, 12.0f, 0.0f, "st", 1));
+        }
+        for (int i = 0; i < kLanes; ++i)
+        {
+            const std::string id = "decay_" + std::to_string(i + 1);
+            const std::string name = std::string(kLaneNames[i]) + " Decay";
+            addParam(mpc::floatParam(id.c_str(), name.c_str(), 5.0f, 100.0f, 100.0f, "%", 0));
+        }
 
         for (int lane = 0; lane < kLanes; ++lane)
         {
@@ -168,6 +206,10 @@ public:
             for (int step = 0; step < kSteps; ++step)
                 velocities_[lane][step].store(100, std::memory_order_relaxed);
         }
+
+        std::string report;
+        drumgrid::loadKit(kit_, report);
+        if (!mpc::pluginFolder().empty()) drumgrid::writeReport(report);
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -176,16 +218,18 @@ public:
         masterGain_ = dbToGain(get(kMaster));
         for (int lane = 0; lane < kLanes; ++lane)
         {
-            const float pan = (static_cast<float>(lane % 4) - 1.5f) * 0.16f;
-            panLeft_[lane] = std::sqrt(0.5f * (1.0f - pan));
-            panRight_[lane] = std::sqrt(0.5f * (1.0f + pan));
+            const float angle = (kLanePan[lane] + 1.0f) * 0.25f * 3.14159265f;
+            panLeft_[lane] = std::cos(angle) * 1.41421356f;
+            panRight_[lane] = std::sin(angle) * 1.41421356f;
+            laneGain_[lane] = get(kLevel0 + lane) * 0.01f;
         }
         reset();
     }
 
     void reset() override
     {
-        for (auto& voice : voices_) voice.active = false;
+        for (auto& lane : lanes_)
+            for (auto& v : lane.voices) v.active = false;
         lastAbsoluteStep_ = -1;
         if (stagedStateReady_.exchange(false, std::memory_order_acq_rel))
         {
@@ -195,6 +239,7 @@ public:
                 for (int step = 0; step < kSteps; ++step)
                     velocities_[lane][step].store(stagedVelocities_[lane][step], std::memory_order_relaxed);
             }
+            editorDirty_.store(true, std::memory_order_relaxed);
         }
     }
 
@@ -207,44 +252,35 @@ public:
         const int patternLength = 16 << lengthChoice;
         const float swing = clampf(get(kSwing) * 0.01f, 0.0f, 0.5f);
 
-        float laneGain[kLanes];
+        float targetLaneGain[kLanes];
         for (int lane = 0; lane < kLanes; ++lane)
-            laneGain[lane] = get(kLevel0 + lane) * 0.01f;
+            targetLaneGain[lane] = clampf(get(kLevel0 + lane) * 0.01f, 0.0f, 1.0f);
 
-        int midiIndex = 0;
         const bool transportRuns = ctx.transport.playing &&
                                    ctx.transport.ppqValid &&
                                    ctx.transport.tempoValid &&
                                    ctx.transport.bpm > 1.0;
+        const double ppqPerFrame = ctx.transport.bpm / (60.0 * sampleRate_);
 
+        int midiIndex = 0;
         for (int frame = 0; frame < ctx.numFrames; ++frame)
         {
-            while (midiIndex < ctx.numMidiEvents &&
-                   ctx.midi[midiIndex].sampleOffset <= frame)
-            {
-                handleMidi(ctx.midi[midiIndex]);
-                ++midiIndex;
-            }
+            while (midiIndex < ctx.numMidiEvents && ctx.midi[midiIndex].sampleOffset <= frame)
+                handleMidi(ctx.midi[midiIndex++]);
 
             if (transportRuns)
             {
-                const double ppq = ctx.transport.ppqPos +
-                    (static_cast<double>(frame) * ctx.transport.bpm) /
-                    (60.0 * sampleRate_);
+                const double ppq = ctx.transport.ppqPos + static_cast<double>(frame) * ppqPerFrame;
                 const int64_t absoluteStep = stepAtPpq(ppq, swing);
                 if (absoluteStep != lastAbsoluteStep_)
                 {
                     lastAbsoluteStep_ = absoluteStep;
-                    const int step = static_cast<int>((absoluteStep % patternLength +
-                                                       patternLength) % patternLength);
+                    const int step = static_cast<int>(((absoluteStep % patternLength) + patternLength) % patternLength);
                     for (int lane = 0; lane < kLanes; ++lane)
                     {
                         const uint64_t bits = patterns_[lane].load(std::memory_order_relaxed);
                         if ((bits & (uint64_t(1) << step)) != 0)
-                        {
-                            const int vel = velocities_[lane][step].load(std::memory_order_relaxed);
-                            triggerLane(lane, static_cast<float>(vel) / 127.0f);
-                        }
+                            triggerLane(lane, velocities_[lane][step].load(std::memory_order_relaxed) / 127.0f);
                     }
                 }
             }
@@ -254,23 +290,32 @@ public:
             }
 
             masterGain_ += 0.0015f * (targetMaster - masterGain_);
-            float left = 0.0f;
-            float right = 0.0f;
+            float left = 0.0f, right = 0.0f;
             for (int lane = 0; lane < kLanes; ++lane)
             {
-                if (!voices_[lane].active) continue;
-                const float s = voices_[lane].next(sampleRate_) * laneGain[lane] * masterGain_ * 0.16f;
-                left += s * panLeft_[lane];
-                right += s * panRight_[lane];
+                laneGain_[lane] += 0.0015f * (targetLaneGain[lane] - laneGain_[lane]);
+                Lane& ln = lanes_[lane];
+                if (!ln.voices[0].active && !ln.voices[1].active) continue;
+                float l = 0.0f, r = 0.0f;
+                if (ln.voices[0].active) ln.voices[0].render(l, r);
+                if (ln.voices[1].active) ln.voices[1].render(l, r);
+                left += l * laneGain_[lane] * panLeft_[lane];
+                right += r * laneGain_[lane] * panRight_[lane];
             }
-            ctx.outputs[0][frame] += left;
-            ctx.outputs[1][frame] += right;
+            const float g = masterGain_ * kOutputScale;
+            ctx.outputs[0][frame] += softClip(left * g);
+            ctx.outputs[1][frame] += softClip(right * g);
         }
+
+        // Remaining events (offsets past the block end) still count.
+        while (midiIndex < ctx.numMidiEvents) handleMidi(ctx.midi[midiIndex++]);
+
+        if (editorDirty_.exchange(false, std::memory_order_relaxed)) refreshEditorValues();
     }
 
     void parameterChanged(int index, float plainValue) override
     {
-        if (refreshingEditor_) return;
+        if (refreshingEditor_.load(std::memory_order_relaxed)) return;
 
         if (index == kLaneSelect || index == kPageSelect)
         {
@@ -280,23 +325,19 @@ public:
 
         if (index >= kStep0 && index < kStep0 + kEditorSteps)
         {
-            const int lane = mpc::clamp(getInt(kLaneSelect), 0, kLanes - 1);
-            const int page = mpc::clamp(getInt(kPageSelect), 0, 7);
-            const int step = page * kEditorSteps + (index - kStep0);
+            const int step = editorStep(index - kStep0);
             const uint64_t bit = uint64_t(1) << step;
             if (plainValue >= 0.5f)
-                patterns_[lane].fetch_or(bit, std::memory_order_relaxed);
+                patterns_[selectedLane()].fetch_or(bit, std::memory_order_relaxed);
             else
-                patterns_[lane].fetch_and(~bit, std::memory_order_relaxed);
+                patterns_[selectedLane()].fetch_and(~bit, std::memory_order_relaxed);
             return;
         }
 
         if (index >= kVelocity0 && index < kVelocity0 + kEditorSteps)
         {
-            const int lane = mpc::clamp(getInt(kLaneSelect), 0, kLanes - 1);
-            const int page = mpc::clamp(getInt(kPageSelect), 0, 7);
-            const int step = page * kEditorSteps + (index - kVelocity0);
-            velocities_[lane][step].store(
+            const int step = editorStep(index - kVelocity0);
+            velocities_[selectedLane()][step].store(
                 static_cast<uint8_t>(mpc::clamp(static_cast<int>(std::lround(plainValue)), 1, 127)),
                 std::memory_order_relaxed);
         }
@@ -313,20 +354,16 @@ public:
             appendBytes(out, &bits, sizeof(bits));
         }
         for (int lane = 0; lane < kLanes; ++lane)
-        {
             for (int step = 0; step < kSteps; ++step)
             {
                 const uint8_t v = velocities_[lane][step].load(std::memory_order_relaxed);
                 appendBytes(out, &v, sizeof(v));
             }
-        }
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
     {
-        const size_t expected = sizeof(uint32_t) * 2 +
-                                sizeof(uint64_t) * kLanes +
-                                sizeof(uint8_t) * kLanes * kSteps;
+        const size_t expected = sizeof(uint32_t) * 2 + sizeof(uint64_t) * kLanes + kLanes * kSteps;
         if (data == nullptr || size != expected) return;
 
         uint32_t magic = 0, version = 0;
@@ -341,10 +378,8 @@ public:
             offset += sizeof(uint64_t);
         }
         for (int lane = 0; lane < kLanes; ++lane)
-        {
             for (int step = 0; step < kSteps; ++step)
-                stagedVelocities_[lane][step] = data[offset++];
-        }
+                stagedVelocities_[lane][step] = static_cast<uint8_t>(mpc::clamp(static_cast<int>(data[offset++]), 1, 127));
         stagedStateReady_.store(true, std::memory_order_release);
     }
 
@@ -355,7 +390,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 1002;
+        info.version = 1100;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -363,14 +398,15 @@ private:
         return info;
     }
 
+    // Absolute 16th-note index at `ppq`. Swing lengthens the first 16th of each
+    // pair and shortens the second, keeping the pair's length.
     static int64_t stepAtPpq(double ppq, float swing)
     {
         if (ppq < 0.0) ppq = 0.0;
-        const double pair = std::floor(ppq * 2.0); // two 16th-note steps per quarter-note pair
+        const double pair = std::floor(ppq * 2.0);
         const double withinPair = ppq - pair * 0.5;
         const double firstStepLength = 0.25 * (1.0 + static_cast<double>(swing));
-        const int inPair = withinPair < firstStepLength ? 0 : 1;
-        return static_cast<int64_t>(pair) * 2 + inPair;
+        return static_cast<int64_t>(pair) * 2 + (withinPair < firstStepLength ? 0 : 1);
     }
 
     static void appendBytes(std::vector<uint8_t>& out, const void* src, size_t count)
@@ -379,28 +415,56 @@ private:
         out.insert(out.end(), p, p + count);
     }
 
+    int selectedLane() const { return mpc::clamp(getInt(kLaneSelect), 0, kLanes - 1); }
+    int selectedPage() const { return mpc::clamp(getInt(kPageSelect), 0, kPages - 1); }
+    int editorStep(int slot) const { return selectedPage() * kEditorSteps + slot; }
+
+    // Mirror the selected lane/page into the eight Step and Vel parameters.
     void refreshEditorValues()
     {
-        if (refreshingEditor_) return;
-        refreshingEditor_ = true;
-        const int lane = mpc::clamp(getInt(kLaneSelect), 0, kLanes - 1);
-        const int page = mpc::clamp(getInt(kPageSelect), 0, 7);
+        bool expected = false;
+        if (!refreshingEditor_.compare_exchange_strong(expected, true)) return;
+        const int lane = selectedLane();
         const uint64_t bits = patterns_[lane].load(std::memory_order_relaxed);
         for (int i = 0; i < kEditorSteps; ++i)
         {
-            const int step = page * kEditorSteps + i;
-            set(kStep0 + i, (bits & (uint64_t(1) << step)) ? 1.0f : 0.0f);
-            set(kVelocity0 + i, velocities_[lane][step].load(std::memory_order_relaxed));
+            const int step = editorStep(i);
+            const bool on = (bits & (uint64_t(1) << step)) != 0;
+            const int vel = velocities_[lane][step].load(std::memory_order_relaxed);
+            if (getBool(kStep0 + i) != on) set(kStep0 + i, on ? 1.0f : 0.0f);
+            if (getInt(kVelocity0 + i) != vel) set(kVelocity0 + i, static_cast<float>(vel));
         }
-        refreshingEditor_ = false;
+        refreshingEditor_.store(false);
         requestDisplayUpdate();
     }
 
     void triggerLane(int lane, float velocity)
     {
         if (lane < 0 || lane >= kLanes) return;
-        const uint32_t seed = 0x9e3779b9u ^ static_cast<uint32_t>(lane * 7919 + ++triggerCounter_);
-        voices_[lane].trigger(lane, velocity, sampleRate_, seed);
+        const drumgrid::Sample& s = kit_[lane];
+        if (s.frames() < 2) return;
+
+        if (lane == kLaneClosedHat)
+            for (auto& v : lanes_[kLaneOpenHat].voices) v.release(kChokeFadeMs * 0.001f * static_cast<float>(sampleRate_));
+
+        const float tune = clampf(get(kTune0 + lane), -12.0f, 12.0f);
+        const double increment = s.sampleRate / sampleRate_ * std::pow(2.0, tune / 12.0);
+
+        // Decay 100 % plays the whole sound; lower values add an exponential fade
+        // whose time constant shrinks with the square of the setting.
+        const float decay = clampf(get(kDecay0 + lane) * 0.01f, 0.05f, 1.0f);
+        float envMul = 1.0f;
+        if (decay < 0.995f)
+        {
+            const double seconds = static_cast<double>(s.frames()) / s.sampleRate / std::pow(2.0, tune / 12.0);
+            const double tau = std::fmax(0.008, decay * decay * seconds * 0.5);
+            envMul = static_cast<float>(std::exp(-1.0 / (tau * sampleRate_)));
+        }
+
+        Lane& ln = lanes_[lane];
+        ln.voices[ln.current].release(kRetriggerFadeMs * 0.001f * static_cast<float>(sampleRate_));
+        ln.current ^= 1;
+        ln.voices[ln.current].start(&s, increment, clampf(velocity, 0.0f, 1.0f), envMul);
     }
 
     void handleMidi(const mpc::MidiEvent& event)
@@ -408,36 +472,39 @@ private:
         if (event.isNoteOn())
         {
             const int note = event.note();
-            if (event.channel() == 15 && note >= 36 && note <= 99)
+            if (event.channel() == 15)
             {
+                if (note < 36 || note > 99) return;
                 const int padQuadrant = note - 36;
-                const int pad = padQuadrant / 4;
-                const int quadrant = padQuadrant % 4;
-                const int step = mpcePadQuadrantToStep(pad, quadrant);
-                const int lane = mpc::clamp(getInt(kLaneSelect), 0, kLanes - 1);
+                const int step = padQuadrantToStep(padQuadrant / 4, padQuadrant % 4);
+                const int lane = selectedLane();
                 const uint64_t bit = uint64_t(1) << step;
                 const uint64_t old = patterns_[lane].fetch_xor(bit, std::memory_order_relaxed);
                 if ((old & bit) == 0)
-                    velocities_[lane][step].store(
-                        static_cast<uint8_t>(mpc::clamp(event.velocity(), 1, 127)),
-                        std::memory_order_relaxed);
+                    velocities_[lane][step].store(static_cast<uint8_t>(mpc::clamp(event.velocity(), 1, 127)),
+                                                  std::memory_order_relaxed);
+                if (step / kEditorSteps == selectedPage())
+                    editorDirty_.store(true, std::memory_order_relaxed);
             }
-            else if (note >= 36 && note < 36 + kLanes)
+            else
             {
-                triggerLane(note - 36, static_cast<float>(event.velocity()) / 127.0f);
+                // 36..51 = lanes 1..16; other notes repeat that layout every 16 semitones.
+                triggerLane(((note - 36) % kLanes + kLanes) % kLanes, event.velocity() / 127.0f);
             }
         }
         else if (event.isAllNotesOff())
         {
-            for (auto& voice : voices_) voice.active = false;
+            for (auto& lane : lanes_)
+                for (auto& v : lane.voices) v.active = false;
         }
     }
 
     double sampleRate_ = 44100.0;
-    float masterGain_ = 0.5f;
-    uint32_t triggerCounter_ = 0;
+    float masterGain_ = 0.7f;
     int64_t lastAbsoluteStep_ = -1;
-    DrumVoice voices_[kLanes];
+    drumgrid::Sample kit_[kLanes];
+    Lane lanes_[kLanes];
+    float laneGain_[kLanes] = {};
     float panLeft_[kLanes] = {};
     float panRight_[kLanes] = {};
 
@@ -448,7 +515,8 @@ private:
     uint8_t stagedVelocities_[kLanes][kSteps] = {};
     std::atomic<bool> stagedStateReady_{false};
 
-    bool refreshingEditor_ = false;
+    std::atomic<bool> refreshingEditor_{false};
+    std::atomic<bool> editorDirty_{false};
 };
 
 MPC_PLUGIN_ENTRY(DrumGrid)
