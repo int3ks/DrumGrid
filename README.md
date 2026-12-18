@@ -17,15 +17,7 @@ Version 1.2.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des
 
 **Fertig gebaut von GitHub:** Jeder Push baut das Plugin automatisch (Reiter *Actions* → Lauf auswählen → unter *Artifacts* `DrumGrid-…` herunterladen). Das entpackte Artifact enthält den Ordner `int3ks - VST - DrumGrid` und eine `INSTALL.txt`. Zusätzlich gibt es `DrumGrid-sounds-…` mit einer WAV-Datei aller 16 Sounds zum Reinhören.
 
-**Release:** Ein Tag `v<version>` (passend zu `plugin.json`) erzeugt ein GitHub-Release mit dem MPC-Zip. Am einfachsten auf GitHub: *Releases → Draft a new release*, bei *Choose a tag* `v1.2.0` eintippen, *Create new tag* wählen, Ziel `main`, *Publish release*. Die Pipeline baut dann und hängt `drumgrid-1.2.0-mpc.zip` an das Release an (dauert ein paar Minuten). Alternativ von der Kommandozeile:
-
-```bash
-git tag v1.2.0
-```
-
-```bash
-git push origin v1.2.0
-```
+**Release:** Automatisch. Sobald auf `main` eine Versionsnummer in `plugins/DrumGrid/plugin.json` steht, für die es noch kein Release gibt, legt die Pipeline das Release `v<version>` mit `drumgrid-<version>-mpc.zip` an. Für ein neues Release also nur die Version erhöhen (`plugin.json`, `info.version` in `DrumGrid.cpp`, Abschnitt in `CHANGELOG.md`; `scripts/build.sh` prüft, dass alles zusammenpasst) und auf `main` pushen. Weitere Pushes mit derselben Version ändern das Release nicht, ihre Builds gibt es unter *Actions*.
 
 ## Selbst bauen
 

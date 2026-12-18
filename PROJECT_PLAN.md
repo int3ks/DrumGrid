@@ -14,7 +14,7 @@
 - [x] `DrumGrid-Info.txt`: Lade-Bericht und Ordnerliste der MPC
 - [x] Pattern wird im Projekt gespeichert
 - [x] Build mit SDK 1.2: ARM32/ARM64, Validator und Host-Simulator ohne Fehler
-- [x] Build-Skript und GitHub-Actions-Pipeline mit Releases per Tag
+- [x] Build-Skript und GitHub-Actions-Pipeline; Release automatisch bei neuer Version auf `main`
 - [x] Drive pro Lane, Bus Drive, Bus Tone
 - [x] Pad-Modus „Steps“: 16 Pads × 4 Viertel per MPE-Position → 64 Steps; ohne MPE 16 Steps pro Bank
 - [x] GRID-Seite: 8×8-Ansicht der gewählten Lane, Lauflicht, Pad-Monitore, Einstellungen für Achsen/Richtung/Pad-Reihenfolge

@@ -8,6 +8,7 @@
 - MPE-Unterstützung (MPE-Knopf oben rechts auf STEPS); Pads spielen im Modus „Play“ wie bisher.
 - Seiten nach Spalten geordnet (Q-Link-Gruppen sind jetzt Spalten).
 - Neuer automatischer Test für die Pad-Logik (`tests/pad_grid_test.cpp`), läuft in der Pipeline mit.
+- Releases entstehen automatisch, sobald auf `main` eine neue Version steht.
 
 ## 1.1.0
 - Neues eingebautes Kit: 16 909-inspirierte Sounds, die beim Laden des Plugins synthetisiert werden. Alle klingen sauber bis zur Stille aus (vorher wurden die Samples bei hohem Pegel hart abgeschnitten, das gab Klicks und Rauschen).

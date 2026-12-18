@@ -36,7 +36,8 @@ jobs:
 
       - name: Build, test, package
         run: |
-          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+          # Test builds from other branches and pull requests carry the commit id.
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
             export BUILD_SUFFIX="$(git rev-parse --short HEAD)"
           fi
           bash scripts/build.sh
@@ -54,17 +55,26 @@ jobs:
           name: DrumGrid-sounds-${{ github.sha }}
           path: dist/sounds.wav
 
+      # A release per version: when main has a plugin.json version that has no release yet,
+      # create release v<version> (and its tag) on this commit. Pushing a tag v<version>
+      # by hand works too; then the zip is attached to that release.
       - name: Create GitHub release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The release may already exist (created on github.com, which also creates
-          # the tag): then just attach the zip to it.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          VERSION="$(python3 -c "import json; print(json.load(open('plugins/DrumGrid/plugin.json'))['version'])")"
+          TAG="v$VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"; fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              gh release upload "$TAG" dist/*.zip --clobber
+            else
+              echo "Release $TAG already exists; bump the version in plugin.json for a new release."
+            fi
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.zip \
-              --title "DrumGrid $GITHUB_REF_NAME" \
+            gh release create "$TAG" dist/*.zip \
+              --target "$GITHUB_SHA" \
+              --title "DrumGrid $TAG" \
               --notes-file dist/RELEASE_NOTES.md
           fi
