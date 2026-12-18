@@ -127,7 +127,7 @@ Wenn du später eine aktualisierte Version baust:
 
 ## Validation status
 
-The source and project metadata are assembled against the current public SDK framework and example conventions. This environment could not clone the SDK or run its cross-compiler, so **the C++ build, SDK UI validator, host simulator and real MPC hardware have not yet been run**. Treat this as a complete first implementation source package, not as a verified installable plugin binary.
+Checked on 2026-12-18 with MPC Plugin Builder SDK 1.2: the ARM32, ARM64 and native builds compile without errors or warnings, the SDK validator reports 0 errors and 0 warnings, and `host_sim test` passes (state round-trip, block sizes, parameter sweep, no NaN/clipping/denormals). **Real MPC Live III hardware has not been tested yet.**
 
 ## License
 
