@@ -1,0 +1,196 @@
+{
+  "kit": "amber",
+  "qlinkGroups": "rows",
+  "pages": [
+    {
+      "name": "STEPS",
+      "controls": [
+        {
+          "param": "Lane",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Page",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Length",
+          "widget": "switch"
+        },
+        {
+          "param": "Swing",
+          "widget": "knob"
+        },
+        {
+          "param": "Step 1",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 2",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 3",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 4",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 5",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 6",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 7",
+          "widget": "switch"
+        },
+        {
+          "param": "Step 8",
+          "widget": "switch"
+        },
+        {
+          "param": "Master",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "VELOCITY",
+      "controls": [
+        {
+          "param": "Lane",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Page",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Vel 1",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 2",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 3",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 4",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 5",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 6",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 7",
+          "widget": "fader"
+        },
+        {
+          "param": "Vel 8",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "MIXER",
+      "controls": [
+        {
+          "param": "Kick Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Snare Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Clap Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "CHat Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "OHat Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "LTom Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "HTom Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Perc Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Rim Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Shaker Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Cowbell Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Crash Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Ride Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Conga Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Bongo Lvl",
+          "widget": "fader"
+        },
+        {
+          "param": "Clave Lvl",
+          "widget": "fader"
+        }
+      ]
+    }
+  ],
+  "style": {
+    "background": "ff211a16",
+    "accent": "ffe08b35",
+    "text": "ffffffff",
+    "muted": "ff9b8b7b"
+  }
+}

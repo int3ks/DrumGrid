@@ -1,0 +1,11 @@
+build/
+dist/
+*.o
+*.a
+*.so
+*.dll
+*.vst
+*.vst3
+.DS_Store
+.idea/
+.vscode/

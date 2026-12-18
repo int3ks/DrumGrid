@@ -1,0 +1,17 @@
+{
+  "name": "DrumGrid",
+  "manufacturer": "int3ks",
+  "version": "1.0.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "ICD6",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Drums",
+  "file32": "VST/drumgrid-arm32.so",
+  "file64": "VST/drumgrid-arm64.so",
+  "description": "16-lane tempo-synced 64-step sequencer with MPCe quadrant-to-8x8 mapping and original 909-inspired sample playback.",
+  "author": "int3ks",
+  "url": "https://github.com/int3ks/DrumGrid",
+  "license": "MIT"
+}
