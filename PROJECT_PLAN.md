@@ -1,140 +1,56 @@
-# DrumGrid – Project Plan
+# DrumGrid – Projektplan
 
-**Projekt:** DrumGrid  
-**Hersteller:** int3ks  
-**Ziel:** 16-Lane Drum-Stepsequencer als MPC-Instrument-Plugin für die Akai MPC Live III  
-**Stand:** 18.12.2026  
-**Ausgangsbasis:** Quellversion 1.0.2 – 909 Sample Update
+**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, bis zu 64 Steps, die 16 MPCe-Pads als 8×8-Raster wie bei einem Launchpad (64 Steps auf einen Blick), Samples direkt von der MPC-Platte.
 
-## 1. Projektziel
+**Stand:** Version 1.1.0, 18.12.2026
 
-DrumGrid soll eine eigenständige Drum-Machine für die MPC werden: 16 Instrumente, bis zu 64 Steps, MPCe-Pad-Bedienung, visuelles Step-Feedback und ein charakteristischer, 909-inspirierter Grundsound. Eigene WAV-Samples sollen später zusätzlich geladen und pro Instrument bearbeitet werden können.
+## Erledigt
 
-## 2. Aktueller Implementierungsstand
+- [x] Sequencer: 16 Lanes, 16/32/64 Steps, Velocity pro Step, Swing, synchron zum MPC-Transport
+- [x] Touchscreen-Seiten STEPS, VELOCITY, MIXER, TUNE, DECAY
+- [x] Eingebautes Kit: 16 synthetisierte 909-inspirierte Sounds ohne Klicks
+- [x] Stimmen: kein Klicken beim Neuanschlag, Closed Hat würgt Open Hat ab, Limiter
+- [x] Eigene WAVs pro Lane über `Content/Samples/` oder `Content/samples.txt` (auch absolute Pfade)
+- [x] `DrumGrid-Info.txt`: Lade-Bericht und Ordnerliste der MPC
+- [x] Pattern wird im Projekt gespeichert
+- [x] Build mit SDK 1.2: ARM32/ARM64, Validator und Host-Simulator ohne Fehler
+- [x] Build-Skript und GitHub-Actions-Pipeline mit Releases per Tag
 
-### Sequencer
-- [x] 16 Drum-Lanes
-- [x] Pattern-Länge 16 / 32 / 64 Steps
-- [x] Host-Tempo- und PPQ-Synchronisation
-- [x] Swing-Grundfunktion
-- [x] Step-Zustand und Velocity-Daten pro Lane
-- [x] Acht Steps pro Touchscreen-Editorseite, acht Seiten
-- [x] Pattern-State-Speicherung im Plugin-State
+## Nächste Schritte
 
-### MPCe / Eingabe
-- [x] Logische Zuordnung von 16 Pads × 4 Quadranten auf ein zusammenhängendes 8×8-Step-Grid im MIDI-Handling
-- [ ] Verifizieren, welche MIDI-Events die MPC Live III für MPCe-Pads tatsächlich an ein Instrument-Plugin sendet
-- [ ] Eingabe auf echter MPC testen und gegebenenfalls MIDI-Notenmapping anpassen
-- [ ] Hardware-RGB-/Pad-LED-Feedback untersuchen und implementieren, falls das offizielle SDK eine geeignete Schnittstelle bietet
+### 1. Erster Test auf der MPC Live III
+- [ ] Plugin laden: erscheint es, stürzt nichts ab?
+- [ ] Touchscreen: Steps setzen, Seiten wechseln, Anzeige aktualisiert sich?
+- [ ] Sequencer mit MPC-Play: Timing, Swing, Längen 16/32/64
+- [ ] Welche Noten und Kanäle schicken die Pads an eine Plugin-Spur? (Noten 36–51 = Lanes)
+- [ ] `DrumGrid-Info.txt` lesen: Wo ist die interne Platte eingehängt, sieht das Plugin die Sample-Ordner?
+- [ ] Ein Sample per `samples.txt` von der internen Platte laden
 
-### Sound-Engine
-- [x] 16 eigens erzeugte 909-inspirierte One-Shot-Sounds
-- [x] 16 mono PCM WAV-Dateien, 16-bit / 44,1 kHz unter `plugins/DrumGrid/Content/`
-- [x] Sample-Daten zusätzlich in `src/909_samples.h` eingebettet
-- [x] Wiedergabe mit Sample-Rate-Anpassung und linearer Interpolation
-- [x] MIDI-Velocity skaliert Sample-Lautstärke
-- [ ] Audioqualität und Pegel aller 16 Sounds abhören und abstimmen
-- [ ] Tune pro Instrument
-- [ ] Decay / Sample-Start / Sample-Ende pro Instrument, wo sinnvoll
-- [ ] Tone / Filter / Drive pro Instrument
-- [ ] Optional globale Effekte: Saturation, Reverb, Delay
+### 2. MPCe-Pads als 8×8-Raster
+Die MPC-Pads mit Positionserkennung schicken laut SDK-Doku (`docs/mpe.md`) im MPE-Modus pro Anschlag die X-Position als Pitch Bend und die Y-Position als CC 74, und zwar **direkt vor** der Note. Daraus lässt sich der Quadrant (oben/unten, links/rechts) pro Anschlag bestimmen. Plan:
+- [ ] `enableMpe()` im Plugin, damit die MPC MPE an DrumGrid schickt
+- [ ] Pro Note den letzten Pitch Bend und CC 74 ihres Kanals auswerten → Pad + Quadrant → Step
+- [ ] Modus-Schalter: Pads spielen Sounds / Pads setzen Steps der gewählten Lane
+- [ ] Auf der MPC testen und Schwellen/Richtungen anpassen
+- [ ] Visuelles Feedback: 8×8-Ansicht auf dem Touchscreen (Skin-Grafik, die einem Parameter folgt), Lauflicht prüfen
+- Pad-LEDs: Das SDK bietet keine Schnittstelle dafür, und die MPC verwirft MIDI vom Plugin. Nur weiterverfolgen, falls sich doch ein Weg findet.
 
-### Eigene Samples
-- [x] WAV-Assets im Plugin-Content-Verzeichnis als Grundlage
-- [ ] Prüfen, wie Nutzer-Samples in den Plugin-Content-Ordner gelangen
-- [ ] User-facing Sample-Zuweisung pro Lane
-- [ ] MPC-interne Sample-Verzeichnisse auffinden/öffnen, sofern SDK/Host das erlaubt
-- [ ] Sample-Import und robuste Fehlerbehandlung (Format, Länge, Sample-Rate, Mono/Stereo)
-- [ ] Verhindern von Datei-I/O im Audio-Callback; Laden/Decoding muss außerhalb des Audio-Threads stattfinden
+### 3. Samples von der MPC-Platte auswählen
+Einen Zugriff auf den Sample-Browser der MPC bietet das SDK nicht. Das Plugin läuft aber ohne Sandbox und kann Dateien lesen, sobald wir den Pfad kennen (Schritt 1).
+- [ ] Sample-Ordner konfigurierbar machen (z.B. in `samples.txt`)
+- [ ] Ordner beim Laden einlesen, pro Lane ein Auswahl-Parameter mit Dateinamen als Anzeige
+- [ ] Laden in einem Hintergrund-Thread, Austausch im Audio-Thread ohne Aussetzer
+- [ ] Zuordnung im Projekt speichern
 
-### UI / Feedback
-- [x] STEPS-, VELOCITY- und MIXER-Seiten
-- [x] Acht Step-Schalter pro Seite
-- [ ] Visuelle Darstellung des aktuellen Playheads
-- [ ] Deutliche Zustandsfarben für aktive/inaktive Steps, soweit MPC-Skin-System dies unterstützt
-- [ ] Bedienbarkeit auf MPC Live III prüfen
-- [ ] Konzept für eine vollständige 8×8-Visualisierung prüfen; Skin-Format-Grenzen beachten
+### 4. Sound
+- [ ] Kit auf der MPC abhören und abstimmen
+- [ ] Weitere Klangparameter pro Lane (Tone/Filter, Drive)
+- [ ] Optional: Accent, Flam, Wahrscheinlichkeit pro Step
 
-## 3. Bekannte technische Grenzen / offene Risiken
+## Regeln
 
-1. **MPCe-Events:** Die 8×8-Zuordnung ist im Quellcode vorgesehen, aber die tatsächliche Weiterleitung der MPCe-Quadranten als MIDI-Noten ist nicht auf Hardware bestätigt.
-2. **RGB-LEDs:** Eine API zur direkten Steuerung der MPC-Pad-Beleuchtung ist bisher nicht nachgewiesen. Nicht als vorhandenes Feature darstellen.
-3. **MPC-Sample-Browser:** Der öffentliche SDK-Stand bietet bisher keinen bestätigten Zugriff auf den vollständigen MPC-Sample-Browser oder beliebige interne Sample-Verzeichnisse.
-4. **Plugin-MIDI-Ausgabe:** DrumGrid ist als Instrument gedacht und erzeugt Audio selbst. MIDI-Ausgabe des Plugins ist nicht der Weg, um MPC-Tracks oder die Hardware-Pads anzusteuern.
-5. **Buildstatus:** Version 1.0.2 ist ein Quellcodepaket. SDK-Build, Host-Simulator, Validator und echter MPC-Test sind noch nicht erfolgreich dokumentiert.
-6. **Klang:** Die aktuellen WAVs sind programmatisch erzeugte 909-inspirierte Sounds, keine authentischen TR-909-Aufnahmen.
-
-## 4. Nächste Arbeitsschritte – empfohlene Reihenfolge
-
-### Schritt 1 – Quellcode und Build verifizieren
-- [ ] Aktuelle ZIP entpacken und mit dem offiziellen SDK bauen.
-- [ ] Compilerfehler und SDK-API-Abweichungen beheben.
-- [ ] Plugin-Skin/Manifest validieren.
-- [ ] Host-Simulator starten und Audioausgabe prüfen.
-
-**Abnahmekriterium:** ARM64-Build wird ohne Fehler erzeugt und das Plugin wird vom Host-Simulator geladen.
-
-### Schritt 2 – 909-Sound-Engine testen
-- [ ] Alle 16 WAV-Samples anhören.
-- [ ] Kick, Snare, Clap und Hi-Hats klanglich abstimmen.
-- [ ] Prüfen, ob mehrere Stimmen gleichzeitig sauber laufen.
-- [ ] Velocity, Lane-Level und Master-Level prüfen.
-- [ ] Clipping, Voice-Stealing und Sample-Ende prüfen.
-
-**Abnahmekriterium:** Alle 16 Lanes spielen stabil und musikalisch brauchbar, auch bei gleichzeitig ausgelösten Steps.
-
-### Schritt 3 – MPC Live III Hardwaretest
-- [ ] Plugin installieren und laden.
-- [ ] Host-Transport, Tempo und Swing testen.
-- [ ] Pattern-Längen 16/32/64 testen.
-- [ ] MIDI-Audition testen.
-- [ ] MPCe-Pad-/Quadranten-Events prüfen.
-- [ ] Touchscreen-Steps und Velocity testen.
-
-**Abnahmekriterium:** Sequencer läuft synchron und die Bedienung funktioniert auf dem Gerät.
-
-### Schritt 4 – Sound-Bearbeitung
-- [ ] Parameter-Konzept pro Lane festlegen.
-- [ ] Zunächst Tune und Decay implementieren.
-- [ ] Danach Tone/Filter und Drive ergänzen.
-- [ ] UI-Bedienbarkeit und Parameter-Speicherung testen.
-
-**Abnahmekriterium:** Jede Lane kann hörbar und reproduzierbar angepasst werden.
-
-### Schritt 5 – Sample-Auswahl
-- [ ] Zuerst eine unterstützte Lösung über Plugin-Content testen.
-- [ ] Danach SDK-/Host-Möglichkeiten für MPC-interne Samples prüfen.
-- [ ] Falls kein MPC-Browserzugriff möglich ist: dokumentierten Importweg anbieten.
-- [ ] Laden/Decoding außerhalb des Audio-Threads umsetzen.
-
-**Abnahmekriterium:** Nutzer kann ein eigenes WAV pro Lane zuweisen, ohne Audio-Aussetzer.
-
-### Schritt 6 – Step-Visualisierung und RGB
-- [ ] Playhead-Feedback in der Skin-Oberfläche untersuchen.
-- [ ] Aktive/inaktive Step-Zustände visuell unterscheiden.
-- [ ] 8×8-Darstellung gegen die SDK-UI-Grenzen prüfen.
-- [ ] LED-/RGB-API recherchieren und nur bei nachgewiesener Unterstützung implementieren.
-
-**Abnahmekriterium:** Visuelles Feedback funktioniert verlässlich; Hardware-RGB nur dann als Feature ausweisen, wenn es auf dem Gerät getestet wurde.
-
-## 5. Arbeitsregeln für weitere Versionen
-
-- Immer vom letzten tatsächlich vorhandenen Quell-ZIP bzw. GitHub-Stand ausgehen.
-- Vor Änderungen README, Project Plan und Implementierungsnotizen aktualisieren.
-- Keine Hardwarefähigkeit behaupten, die nicht auf der MPC Live III getestet wurde.
-- Keine Original-Roland-Samples voraussetzen; 909-inspirierte Eigenklänge verwenden oder rechtmäßig lizenzierte Samples integrieren.
-- Audio-Callback frei von Dateizugriff, Speicherallokationen und blockierenden Operationen halten.
-- Jede ZIP-Version mit Versionsnummer, Änderungsnotizen und Inhaltsprüfung ausliefern.
-- Quellcode-ZIP und kompilierte MPC-Plugin-Binärdatei klar unterscheiden.
-
-## 6. Dateien, die morgen wichtig sind
-
-- `README.md` – Projektüberblick und aktueller Funktionsstand
-- `PROJECT_PLAN.md` – Roadmap und nächste Schritte
-- `plugins/DrumGrid/README.md` – Build- und Installationsanleitung
-- `plugins/DrumGrid/SAMPLES_909.md` – Sample-Pack und Sound-Engine
-- `plugins/DrumGrid/src/DrumGrid.cpp` – Sequencer und Audio-Engine
-- `plugins/DrumGrid/src/909_samples.h` – eingebettete PCM-Samples
-- `plugins/DrumGrid/Content/` – WAV-Dateien
-
-**Empfohlener Start morgen:** Zuerst den Build von Version 1.0.2 mit dem offiziellen MPC SDK verifizieren. Danach die 16 Sounds abhören und die Wiedergabe auf der MPC Live III testen, bevor wir neue Features hinzufügen.
+- Nichts als Feature ausgeben, was nicht auf der MPC getestet ist.
+- Im Audio-Thread keine Dateizugriffe, keine Speicheranforderung, keine Locks.
+- Parameter nur hinten anhängen, IDs nie ändern (alte Projekte müssen laden).
+- Bei jeder Version: `plugin.json`, `info.version` und `CHANGELOG.md` anpassen (`scripts/build.sh` prüft das).
+- Keine Roland-Samples; eigene Synthese oder sauber lizenzierte Samples.
