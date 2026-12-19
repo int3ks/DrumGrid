@@ -1,7 +1,7 @@
 {
   "name": "DrumGrid",
   "manufacturer": "int3ks",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "ICD6",
@@ -10,7 +10,7 @@
   "category": "Drums",
   "file32": "VST/drumgrid-arm32.so",
   "file64": "VST/drumgrid-arm64.so",
-  "description": "Pattern drum machine: 16 sounds, 16 patterns up to 64 steps, edited on a tappable 8x8 grid or with the white keys of a keyboard (EDIT), fired from the keys like drum loops (PLAY), per-lane sound page with samples picked from the MPC drives.",
+  "description": "Pattern drum machine: 16 sounds, 16 patterns up to 64 steps, edited on a tappable 8x8 grid in lane colours or with the white keys of a keyboard, fired like drum loops from the MPC pads (also from clips and the arranger), per-lane sound page with samples from the Content folder.",
   "author": "int3ks",
   "url": "https://github.com/int3ks/DrumGrid",
   "license": "MIT"

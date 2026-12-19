@@ -1,8 +1,8 @@
 // DrumGrid - pattern drum machine for Akai MPC: 16 sounds, 16 patterns, pads as an 8x8 step grid
 // Manufacturer: int3ks | SPDX-License-Identifier: MIT
 //
-// Pattern triggers: the 16 notes from "Pad Note" (chromatic, meant for the MPC's pads) fire
-// patterns 1-16 in every mode, like a drum loop on a sampler pad: "Fire" plays it once to its
+// Pattern triggers: the 16 white keys from "Pad Note" (a C; the MPC's pads in pad mode "Notes",
+// scale C Major, "Start on root note" send exactly these) fire patterns 1-16 in every mode, like a drum loop on a sampler pad: "Fire" plays it once to its
 // end and a new hit restarts it, "Gate" loops it while the pad is held, "Loop" loops it until the
 // pad is hit again. Patterns run at the MPC's tempo from the moment of the hit. "Voices" Mono:
 // a new pattern stops the others; Poly: patterns overlap. Notes the MPC records into a clip or
@@ -21,16 +21,17 @@
 // "Lanes" moves the window of lanes (1-4, 2-5 ...). "Velocity" sets the velocity of the step
 // changed last and of steps switched on by touch. With "Loop" on, the selected pattern loops
 // in time while the MPC plays. The 16 notes just below "Low Key" play the 16 sounds directly.
+// "Clear" (tapped twice within 3 seconds) empties the selected pattern.
 //
 // Each pattern has its own length (1..64 steps). Per lane: level, pan, mute, tune, decay, drive,
-// sample start, filter (cutoff, resonance) and velocity sensitivity. The SOUND page shows these
+// sample start, filter (cutoff, resonance), velocity sensitivity and the colour of its cells. The SOUND page shows these
 // for one lane ("Sound") through mirror parameters (snd_*), which read and write the lane's own
 // parameters. Signal flow per lane: voices -> filter -> drive -> level/pan -> sum -> bus drive ->
 // bus tone -> master -> soft limiter.
 //
-// Touchscreen grid: 64 int parameters "Cell 1".."Cell 64" hold what each cell shows (0..31, see
-// CellState, with the velocity of "on" steps): the "off" states sit in the lower half of the range, the "on" states in the upper
-// half. The skin puts an invisible toggle button over each cell. The MPC lights a button while its
+// Touchscreen grid: 64 int parameters "Cell 1".."Cell 64" hold what each cell shows (0..127, see
+// CellState: the lane's colour, and the velocity of "on" steps): the "off" states sit in the
+// lower half of the range, the "on" states in the upper half. The skin puts an invisible toggle button over each cell. The MPC lights a button while its
 // parameter is in the upper half, and a tap writes the other end of the range: 0 on a lit cell,
 // the maximum on a dark one. Any write in the lower half switches the cell's step off, any write
 // in the upper half switches it on, and the plugin then writes the cell's real state back. That
@@ -40,11 +41,12 @@
 // The MPC discards MIDI sent by plugins, so DrumGrid sends none.
 //
 // Sounds: each lane plays its built-in sound ("Intern": the synthesized kit of DrumKit.h, or a WAV
-// from Content/ or samples.txt, see SampleLoader.h, loaded in the constructor) or a WAV file from
-// the MPC's drives, picked on the SOUND page with "Folder" and "Sample". A worker thread scans the
-// drives (SampleBrowser.h) and loads the picked file; the audio thread takes the new sample over
+// from Content/ or samples.txt, see SampleLoader.h, loaded in the constructor) or any WAV file in
+// the plugin's Content folder, picked on the SOUND page with "Sample". A worker thread lists the
+// folder (SampleBrowser.h) and loads the picked file; the audio thread takes the new sample over
 // through an atomic pointer and hands the old one back to the worker to free. process() never
-// touches files or memory. The picked files are saved with the project (by path).
+// touches files or memory. The picked files are saved with the project (by their path inside
+// Content).
 
 #include "mpc_plugin.h"
 #include "DrumKit.h"
@@ -79,9 +81,7 @@ constexpr uint32_t kStateVersion1 = 1u;       // 1.x: one pattern (16 lanes x 64
 constexpr uint32_t kStateVersion2 = 2u;       // 2.0: 16 patterns with lengths
 constexpr uint32_t kStateVersion = 3u;        // 2.2: + the sample file of each lane
 
-constexpr int kFileSlots = 4096;              // request = folder * kFileSlots + file
-static_assert(drumgrid::kMaxFilesPerFolder < kFileSlots, "file index must fit");
-constexpr int kLoadDebounceMs = 120;          // a Folder/Sample choice loads once the knob rests this long
+constexpr int kLoadDebounceMs = 120;          // a Sample choice loads once the knob rests this long
 constexpr int kRetireSlots = 4;
 
 constexpr int kLaneClosedHat = 3;
@@ -92,9 +92,17 @@ constexpr float kChokeFadeMs = 8.0f;      // closed hat chokes the open hat
 constexpr float kOutputScale = 0.7f;      // ~-8 dBFS for one full-velocity hit at default settings
 constexpr double kFallbackBpm = 120.0;    // when the MPC reports no tempo
 constexpr float kFilterOffHz = 19500.0f;  // filter settings at or above this are "Off"
+constexpr double kClearConfirmSeconds = 3.0; // "Clear" waits this long for the second tap
 
 // Per-lane sound parameters, in the order of their blocks of 16 (and of the SOUND mirrors).
-enum SoundParam { kSpLevel, kSpTune, kSpDecay, kSpDrive, kSpPan, kSpMute, kSpStart, kSpFilter, kSpReso, kSpVelSens, kNumSoundParams };
+enum SoundParam { kSpLevel, kSpTune, kSpDecay, kSpDrive, kSpPan, kSpMute, kSpStart, kSpFilter, kSpReso, kSpVelSens, kSpColor, kNumSoundParams };
+
+// Lane colours (the "Color" choices); the cell and label pictures are drawn in the same order.
+static const char* const kColorNames[] = {"Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green"};
+constexpr int kColors = 8;
+enum LaneColor { kYellow, kOrange, kRed, kPink, kPurple, kBlue, kCyan, kGreen };
+static const int kDefaultColor[16] = {kYellow, kBlue, kRed, kGreen, kCyan, kOrange, kPurple, kPink,
+                                      kYellow, kGreen, kOrange, kCyan, kBlue, kRed, kPurple, kPink};
 
 // Parameter indices. The host and saved projects use the ids; the order matters for host
 // automation only. New parameters go at the end.
@@ -121,12 +129,12 @@ enum ParamIndex
     kCell0,                               // 64 grid cells
     kLowKey = kCell0 + kCells,            // lowest key of the white-key layout
     kStepVel,                             // velocity of the step changed last
-    kSndFolder,                           // SOUND page: folder of the lane's sample (0 = Intern)
-    kSndFile,                             // SOUND page: file in that folder
-    kPadNote,                             // first of the 16 pattern trigger notes
+    kSndFile,                             // SOUND page: the lane's sample (Intern or a file in Content)
+    kPadNote,                             // the C from which 16 white keys fire the patterns
     kLoop,                                // selected pattern loops while the MPC plays
-    kRowLabel0,                           // 8 read-only row labels beside the grid (lane + 1, 0 = none)
-    kNumParams = kRowLabel0 + kGridSize
+    kRowLabel0,                           // 8 read-only row labels beside the grid (see rowLabel())
+    kClear = kRowLabel0 + kGridSize,      // two taps empty the selected pattern
+    kNumParams
 };
 
 constexpr int laneParam(int sp, int lane) { return kLaneParams0 + sp * kLanes + lane; }
@@ -137,13 +145,17 @@ enum NoteIn { kInNone = 0, kInStep, kInOut, kInPattern, kInSound, kInFire };
 enum Trigger { kTrigFire = 0, kTrigGate = 1, kTrigLoop = 2 };
 enum Voices { kVoicesMono = 0, kVoicesPoly = 1 };
 
-// What a grid cell shows. Lanes alternate between colour A and B so the bands of a
-// multi-lane layout are easy to tell apart. 0..15 read as "off" (only 0..2 are shown), 16..31 as
-// "on": an "on" cell shows its step's velocity in 8 levels (kCellOnA + level, kCellOnB + level).
-// A tap on a dark cell writes kCellMax.
-enum CellState { kCellOffA = 0, kCellOffB = 1, kCellOut = 2, kCellOnA = 16, kCellOnB = 24, kCellMax = 31 };
+// What a grid cell shows, in its lane's colour. 0..63 read as "off" (0 beyond the pattern's end,
+// 1 + colour an off step; the rest is unused), 64..127 as "on": kCellOn + colour * 8 + the step's
+// velocity in 8 levels. A tap on a dark cell writes kCellMax, on a lit one 0.
 constexpr int kVelLevels = 8;
+enum CellState { kCellOut = 0, kCellOff = 1, kCellOn = 64, kCellMax = 127 };
+static_assert(kCellOn + kColors * kVelLevels - 1 == kCellMax, "cell states fill the upper half");
 inline int velLevel(int vel) { int l = (vel - 1) / 16; return l < 0 ? 0 : (l >= kVelLevels ? kVelLevels - 1 : l); }
+
+// "Pad Note" choices: C-2 .. C6 (note 0 .. 96); 16 white keys from there fire the patterns.
+constexpr int kPadNoteChoices = 9;
+inline int padRootNote(int choice) { return 12 * choice; }
 
 // "Low Key" choices: C-1, C0, C1, C2, C3 (MPC note names, C1 = note 36).
 constexpr int kLowKeyDefault = 2;
@@ -346,18 +358,20 @@ public:
         addParam(mpc::intParam("play_col", "Play Col", 0, kGridSize, 0));
         for (int i = 0; i < kCells; ++i)
             addParam(mpc::intParam(("cell_" + std::to_string(i + 1)).c_str(), ("Cell " + std::to_string(i + 1)).c_str(),
-                                   kCellOffA, kCellMax, kCellOffA));
+                                   kCellOut, kCellMax, kCellOut));
         addParam(mpc::choiceParam("low_key", "Low Key", {"C-1", "C0", "C1", "C2", "C3"}, kLowKeyDefault));
         addParam(mpc::intParam("step_vel", "Velocity", 1, 127, 100));
-        // Browsing controls: their position means a folder/file of the list found on the drives,
-        // which can differ from one session to the next. The project keeps the file's path.
-        addParam(mpc::floatParam("snd_folder", "Folder", 0.0f, 1.0f, 0.0f, "", 3));
+        // Browsing control: its position means a file of the list found in Content, which can
+        // differ from one session to the next. The project keeps the file's path.
         addParam(mpc::floatParam("snd_file", "Sample", 0.0f, 1.0f, 0.0f, "", 3));
-        addParam(mpc::intParam("pad_note", "Pad Note", 0, 112, 0));
+        std::vector<std::string> padChoices;
+        for (int c = 0; c < kPadNoteChoices; ++c) padChoices.emplace_back(noteName(padRootNote(c)));
+        addParam(mpc::choiceParam("pad_note", "Pad Note", padChoices, 0));
         addParam(mpc::choiceParam("loop", "Loop", {"Off", "On"}, 0));
         for (int r = 0; r < kGridSize; ++r)
             addParam(mpc::intParam(("row_label_" + std::to_string(r + 1)).c_str(), ("Row " + std::to_string(r + 1)).c_str(),
-                                   0, kLanes, 0));
+                                   0, kLanes * kColors, 0));
+        addParam(mpc::boolParam("clear", "Clear", false));
 
         for (int p = 0; p < kPatterns; ++p)
         {
@@ -464,7 +478,8 @@ public:
         const float toneCoef = toneOn ? 1.0f - std::exp(-6.2831853f * toneHz / static_cast<float>(sampleRate_)) : 1.0f;
 
         takeNewSamples();
-        if (knobSyncPending_.exchange(false, std::memory_order_acq_rel)) syncSourceKnobs();
+        if (knobSyncPending_.exchange(false, std::memory_order_acq_rel)) syncSourceKnob();
+        serviceClear(selected, ctx.numFrames);
 
         // A sound tapped on the touchscreen (UI thread) is played here.
         const int audition = pendingAudition_.exchange(-1, std::memory_order_acq_rel);
@@ -568,7 +583,7 @@ public:
         {
             const int cell = index - kCell0;
             const int state = static_cast<int>(std::lround(plainValue));
-            if (state != cellState(cell)) setCellFromScreen(cell, state >= kCellOnA);   // else: our own write
+            if (state != cellState(cell)) setCellFromScreen(cell, state >= kCellOn);   // else: our own write
             return;
         }
         if (index == kStepVel)
@@ -598,12 +613,12 @@ public:
         if (index == kSoundLane)
         {
             for (int sp = 0; sp < kNumSoundParams; ++sp) copyNormalised(laneParam(sp, soundLane()), kSnd0 + sp);
-            syncSourceKnobs();
+            syncSourceKnob();
             return;
         }
-        if (index == kSndFolder || index == kSndFile)
+        if (index == kSndFile)
         {
-            sourceKnobMoved(index);
+            sourceKnobMoved();
             return;
         }
         if (index >= kSnd0 && index < kSnd0 + kNumSoundParams)
@@ -618,6 +633,7 @@ public:
             const int sp = (index - kLaneParams0) / kLanes;
             const int lane = (index - kLaneParams0) % kLanes;
             if (lane == soundLane()) copyNormalised(index, kSnd0 + sp);
+            if (sp == kSpColor) gridDirty_.store(true, std::memory_order_relaxed);
         }
     }
 
@@ -642,9 +658,15 @@ public:
             else out += "-";
             return true;
         }
-        if (index == kSndFolder || index == kSndFile)
+        if (index == kSndFile)
         {
-            out = sourceText(index, getNormalised(index));
+            out = sourceText(getNormalised(index));
+            return true;
+        }
+        if (index == kClear)
+        {
+            // "Sure?" only once process() has armed it, so the SDK tools still see an Off/On switch.
+            out = iv != 0 ? (clearArmed_.load(std::memory_order_relaxed) ? "Sure?" : "On") : "Off";
             return true;
         }
         if (index == kPlaying)
@@ -675,13 +697,8 @@ public:
             if (shown > 1) out += "-" + std::to_string(first + shown);
             return true;
         }
-        if (index == kPadNote)
-        {
-            out = noteName(iv) + "-" + noteName(iv + kPatterns - 1);
-            return true;
-        }
         // Cells keep their plain numbers: text such as "Off" would make the SDK tools take them for
-        // on/off switches, and the skin's buttons rely on the full 0..31 range.
+        // on/off switches, and the skin's buttons rely on the full 0..127 range.
         const int sp = soundParamOf(index);
         if (sp == kSpPan)
         {
@@ -722,11 +739,12 @@ public:
                     const uint8_t v = vel_[p][lane][step].load(std::memory_order_relaxed);
                     appendBytes(out, &v, 1);
                 }
-        // Version 3: per lane the sample file ("" = Intern), as a 16-bit length and the bytes.
+        // Version 3: per lane the sample file ("" = Intern), as a 16-bit length and the bytes:
+        // from 2.4 on its path inside Content (2.2/2.3 saved absolute paths, still understood).
         std::lock_guard<std::mutex> lock(sourceMutex_);
         for (int lane = 0; lane < kLanes; ++lane)
         {
-            const std::string& path = source_[lane];
+            const std::string path = savedPath(source_[lane]);
             const uint16_t len = static_cast<uint16_t>(std::min<size_t>(path.size(), 65535));
             appendBytes(out, &len, sizeof(len));
             appendBytes(out, path.data(), len);
@@ -823,7 +841,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 2300;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
+        info.version = 2400;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -850,8 +868,14 @@ private:
             case kSpStart:   return mpc::floatParam(id("start_", "snd_start").c_str(), name("Start", "Start").c_str(), 0.0f, 90.0f, 0.0f, "%", 0);
             case kSpFilter:  return mpc::logParam(id("cutoff_", "snd_cutoff").c_str(), name("Filter", "Filter").c_str(), 40.0f, 20000.0f, 20000.0f, "", 0);
             case kSpReso:    return mpc::floatParam(id("reso_", "snd_reso").c_str(), name("Reso", "Reso").c_str(), 0.0f, 100.0f, 0.0f, "%", 0);
-            case kSpVelSens:
-            default:         return mpc::floatParam(id("velsens_", "snd_velsens").c_str(), name("VelSens", "Vel Sens").c_str(), 0.0f, 100.0f, 100.0f, "%", 0);
+            case kSpVelSens: return mpc::floatParam(id("velsens_", "snd_velsens").c_str(), name("VelSens", "Vel Sens").c_str(), 0.0f, 100.0f, 100.0f, "%", 0);
+            case kSpColor:
+            default:
+            {
+                std::vector<std::string> colors(kColorNames, kColorNames + kColors);
+                return mpc::choiceParam(id("color_", "snd_color").c_str(), name("Color", "Color").c_str(), colors,
+                                        kDefaultColor[mirror ? 0 : lane]);
+            }
         }
     }
 
@@ -926,15 +950,21 @@ private:
         return step < patternLength(p);
     }
 
+    int laneColor(int lane) const { return mpc::clamp(getInt(laneParam(kSpColor, lane)), 0, kColors - 1); }
+
     int cellState(int cell) const
     {
         int lane = 0, step = 0, block = 0;
         if (!cellTarget(cell, lane, step, block)) return kCellOut;
+        const int color = laneColor(lane);
         const bool on = (bits_[selectedPattern()][lane].load(std::memory_order_relaxed) & (uint64_t(1) << step)) != 0;
-        if (!on) return (block & 1) ? kCellOffB : kCellOffA;
+        if (!on) return kCellOff + color;
         const int level = velLevel(vel_[selectedPattern()][lane][step].load(std::memory_order_relaxed));
-        return ((block & 1) ? kCellOnB : kCellOnA) + level;
+        return kCellOn + color * kVelLevels + level;
     }
+
+    // Row label picture: 0 none, else 1 + lane * kColors + colour (name and number in the lane's colour).
+    int rowLabel(int lane) const { return 1 + lane * kColors + laneColor(lane); }
 
     // Write every cell's state (only those that changed), then refresh the screen once.
     // From the UI thread (parameterChanged) or the audio thread (gridDirty_).
@@ -955,7 +985,7 @@ private:
         const int rpl = rowsPerLane(), top = topLane(getInt(kGridLane));
         for (int r = 0; r < kGridSize; ++r)
         {
-            const int label = (r % rpl == 0) ? top + r / rpl + 1 : 0;
+            const int label = (r % rpl == 0) ? rowLabel(top + r / rpl) : 0;
             if (getInt(kRowLabel0 + r) != label) set(kRowLabel0 + r, static_cast<float>(label));
         }
         refreshing_.store(false, std::memory_order_release);
@@ -1057,7 +1087,7 @@ private:
                 pendingAudition_.store(lane | (v << 8), std::memory_order_release);
             }
         }
-        // The next audio block writes the cell's real state back (e.g. kCellMax -> kCellOnA + level).
+        // The next audio block writes the cell's real state back (e.g. kCellMax -> kCellOn + ...).
         // Not here: until then the cell keeps the value just written, as the host expects.
         gridDirty_.store(true, std::memory_order_relaxed);
     }
@@ -1074,19 +1104,15 @@ private:
             gridDirty_.store(true, std::memory_order_relaxed);
     }
 
-    // ----- samples from the MPC's drives ---------------------------------------------
+    // ----- samples from the Content folder ---------------------------------------------
 
     bool isKit(const drumgrid::Sample* s) const { return s >= &kit_[0] && s <= &kit_[kLanes - 1]; }
     void freeIfLoaded(drumgrid::Sample* s) const { if (s != nullptr && !isKit(s)) delete s; }
 
-    int folderCount() const
+    // Entries of the Sample control: 0 = Intern, then the files found in Content.
+    int sourceCount() const
     {
-        return scanned_.load(std::memory_order_acquire) ? static_cast<int>(folders_.size()) + 1 : 1;
-    }
-    int fileCount(int folder) const
-    {
-        if (folder <= 0 || folder >= folderCount()) return 0;
-        return static_cast<int>(folders_[static_cast<size_t>(folder - 1)].files.size());
+        return scanned_.load(std::memory_order_acquire) ? static_cast<int>(files_.size()) + 1 : 1;
     }
     static int indexFromNorm(float norm, int count)
     {
@@ -1098,61 +1124,47 @@ private:
         return count <= 1 ? 0.0f : static_cast<float>(index) / static_cast<float>(count - 1);
     }
 
-    // Display of the Folder / Sample controls (UI thread). The list is fixed once scanned_ is set.
-    std::string sourceText(int index, float norm) const
+    // Display of the Sample control (UI thread). The list is fixed once scanned_ is set.
+    std::string sourceText(float norm) const
     {
-        if (!scanned_.load(std::memory_order_acquire)) return index == kSndFolder ? "Scanning" : "-";
-        const int folder = index == kSndFolder ? indexFromNorm(norm, folderCount())
-                                               : folderSel_[soundLane()].load(std::memory_order_relaxed);
-        if (folder <= 0 || folder >= folderCount()) return index == kSndFolder ? "Intern" : "-";
-        const drumgrid::SampleFolder& f = folders_[static_cast<size_t>(folder - 1)];
-        if (index == kSndFolder) return f.label;
-        const std::string& name = f.files[static_cast<size_t>(indexFromNorm(norm, fileCount(folder)))];
-        return drumgrid::shortName(name.substr(0, name.size() - 4));   // without ".wav"
+        if (!scanned_.load(std::memory_order_acquire)) return "Scanning";
+        const int i = indexFromNorm(norm, sourceCount());
+        return i <= 0 ? std::string("Intern") : files_[static_cast<size_t>(i - 1)].label;
     }
 
-    // Folder or Sample turned (audio or UI thread): note the choice for the lane on the SOUND page;
-    // the worker loads it once the knob rests. Only atomics here.
-    void sourceKnobMoved(int index)
+    // Sample turned (audio or UI thread): note the choice for the lane on the SOUND page; the
+    // worker loads it once the knob rests. Only atomics here. Nothing plays by itself: play the
+    // lane in Mode "Sound" to hear it.
+    void sourceKnobMoved()
     {
         if (!scanned_.load(std::memory_order_acquire)) return;
         const int lane = soundLane();
-        if (index == kSndFolder)
-        {
-            const int folder = indexFromNorm(getNormalised(kSndFolder), folderCount());
-            if (folder == folderSel_[lane].load(std::memory_order_relaxed)) return;
-            folderSel_[lane].store(folder, std::memory_order_relaxed);
-            fileSel_[lane].store(0, std::memory_order_relaxed);
-            if (getNormalised(kSndFile) != 0.0f) setNormalised(kSndFile, 0.0f);
-            request_[lane].store(folder * kFileSlots, std::memory_order_release);
-        }
-        else
-        {
-            const int folder = folderSel_[lane].load(std::memory_order_relaxed);
-            if (folder <= 0) return;
-            const int file = indexFromNorm(getNormalised(kSndFile), fileCount(folder));
-            if (file == fileSel_[lane].load(std::memory_order_relaxed)) return;
-            fileSel_[lane].store(file, std::memory_order_relaxed);
-            request_[lane].store(folder * kFileSlots + file, std::memory_order_release);
-        }
+        const int i = indexFromNorm(getNormalised(kSndFile), sourceCount());
+        if (i == fileSel_[lane].load(std::memory_order_relaxed)) return;
+        fileSel_[lane].store(i, std::memory_order_relaxed);
+        request_[lane].store(i, std::memory_order_release);
         monitorDirty_.store(true, std::memory_order_relaxed);
     }
 
-    // Put the Folder / Sample controls where the shown lane's sample is.
-    void syncSourceKnobs()
+    // Put the Sample control where the shown lane's sample is.
+    void syncSourceKnob()
     {
-        const int lane = soundLane();
-        const int folder = folderSel_[lane].load(std::memory_order_relaxed);
-        const int file = fileSel_[lane].load(std::memory_order_relaxed);
-        const int folders = folderCount();
-        if (indexFromNorm(getNormalised(kSndFolder), folders) != folder)
-            setNormalised(kSndFolder, normFromIndex(folder, folders));
-        const int files = fileCount(folder);
-        if (files > 0 && indexFromNorm(getNormalised(kSndFile), files) != file)
-            setNormalised(kSndFile, normFromIndex(file, files));
-        else if (files == 0 && getNormalised(kSndFile) != 0.0f)
-            setNormalised(kSndFile, 0.0f);
+        const int count = sourceCount();
+        const int i = fileSel_[soundLane()].load(std::memory_order_relaxed);
+        if (indexFromNorm(getNormalised(kSndFile), count) != i) setNormalised(kSndFile, normFromIndex(i, count));
         requestDisplayUpdate();
+    }
+
+    // The path saved with the project: inside Content relative to it, else as it is.
+    static std::string savedPath(const std::string& path)
+    {
+        const std::string root = mpc::contentFolder() + "/";
+        return path.compare(0, root.size(), root) == 0 ? path.substr(root.size()) : path;
+    }
+    static std::string fullPath(const std::string& saved)
+    {
+        if (saved.empty() || saved[0] == '/') return saved;
+        return mpc::contentPath(saved);
     }
 
     // Audio thread, start of each block: switch lanes to samples the worker has loaded. The lane's
@@ -1178,7 +1190,6 @@ private:
                 // All slots full cannot happen in practice (the worker empties them before each new
                 // sample); if it did, the old sample would be leaked rather than freed here.
             }
-            if (audition_[lane].exchange(false, std::memory_order_acq_rel)) triggerLane(lane, 0.8f);
         }
     }
 
@@ -1189,7 +1200,7 @@ private:
         // Path requests (project load) are served while the scan runs, so a project's samples
         // do not wait for it.
         drumgrid::SampleScanner scanner([this] { servicePathRequests(); return !quit_.load(std::memory_order_acquire); });
-        folders_ = scanner.scan();
+        files_ = scanner.scan(mpc::contentFolder());
         scanned_.store(true, std::memory_order_release);
         for (int lane = 0; lane < kLanes; ++lane)
         {
@@ -1198,7 +1209,7 @@ private:
                 std::lock_guard<std::mutex> lock(sourceMutex_);
                 path = source_[lane];
             }
-            resolveIndices(lane, path);
+            resolveIndex(lane, path);
         }
         knobSyncPending_.store(true, std::memory_order_release);
         monitorDirty_.store(true, std::memory_order_relaxed);
@@ -1220,14 +1231,9 @@ private:
                 if (now - seenAt[lane] < std::chrono::milliseconds(kLoadDebounceMs)) continue;
                 if (!request_[lane].compare_exchange_strong(r, -1, std::memory_order_acq_rel)) continue;
                 seen[lane] = -1;
-                const int folder = r / kFileSlots, file = r % kFileSlots;
                 std::string path;
-                if (folder > 0 && folder < folderCount() && file < fileCount(folder))
-                {
-                    const drumgrid::SampleFolder& f = folders_[static_cast<size_t>(folder - 1)];
-                    path = f.path + "/" + f.files[static_cast<size_t>(file)];
-                }
-                loadSource(lane, path, true);
+                if (r > 0 && r < sourceCount()) path = files_[static_cast<size_t>(r - 1)].path;
+                loadSource(lane, path);
             }
             freeRetired();
         }
@@ -1241,13 +1247,18 @@ private:
             std::string path;
             {
                 std::lock_guard<std::mutex> lock(sourceMutex_);
-                path = pathRequest_[lane];
+                path = fullPath(pathRequest_[lane]);
             }
             request_[lane].store(-1, std::memory_order_release);
-            loadSource(lane, path, false);
+            loadSource(lane, path);
             if (scanned_.load(std::memory_order_acquire))
             {
-                resolveIndices(lane, path);
+                std::string loaded;
+                {
+                    std::lock_guard<std::mutex> lock(sourceMutex_);
+                    loaded = source_[lane];
+                }
+                resolveIndex(lane, loaded);
                 knobSyncPending_.store(true, std::memory_order_release);
             }
         }
@@ -1255,7 +1266,7 @@ private:
     }
 
     // Worker: load `path` ("" = Intern) into a lane and hand it to the audio thread.
-    void loadSource(int lane, const std::string& path, bool audition)
+    void loadSource(int lane, const std::string& path)
     {
         {
             std::lock_guard<std::mutex> lock(sourceMutex_);
@@ -1278,28 +1289,16 @@ private:
             source_[lane] = path;
         }
         freeRetired();
-        audition_[lane].store(audition, std::memory_order_release);
         freeIfLoaded(incoming_[lane].exchange(s, std::memory_order_acq_rel));   // one the audio thread never took
     }
 
-    // Worker: the folder/file indices of a lane's sample, for the Folder / Sample controls.
-    void resolveIndices(int lane, const std::string& path)
+    // Worker: the Sample control's entry for a lane's sample (0 = Intern or a file not in the list).
+    void resolveIndex(int lane, const std::string& path)
     {
-        int folder = 0, file = 0;
-        const size_t slash = path.rfind('/');
-        if (!path.empty() && slash != std::string::npos)
-        {
-            const std::string dir = path.substr(0, slash), name = path.substr(slash + 1);
-            for (size_t f = 0; f < folders_.size() && folder == 0; ++f)
-            {
-                if (folders_[f].path != dir) continue;
-                const auto& files = folders_[f].files;
-                const auto it = std::find(files.begin(), files.end(), name);
-                if (it != files.end()) { folder = static_cast<int>(f) + 1; file = static_cast<int>(it - files.begin()); }
-            }
-        }
-        folderSel_[lane].store(folder, std::memory_order_relaxed);
-        fileSel_[lane].store(file, std::memory_order_relaxed);
+        int index = 0;
+        for (size_t i = 0; i < files_.size() && !path.empty(); ++i)
+            if (files_[i].path == path) { index = static_cast<int>(i) + 1; break; }
+        fileSel_[lane].store(index, std::memory_order_relaxed);
     }
 
     void freeRetired()
@@ -1308,7 +1307,50 @@ private:
             for (auto& slot : lane) freeIfLoaded(slot.exchange(nullptr, std::memory_order_acq_rel));
     }
 
-    // ----- PLAY mode -------------------------------------------------------------
+    // ----- Clear -------------------------------------------------------------------
+
+    // Audio thread, once per block. The first tap on "Clear" (Off -> On) arms it; the second tap
+    // (On -> Off) within kClearConfirmSeconds empties the selected pattern; else it switches back.
+    void serviceClear(int selected, int frames)
+    {
+        const bool on = getBool(kClear);
+        const bool armed = clearArmed_.load(std::memory_order_relaxed);
+        if (on && !armed)
+        {
+            clearArmed_.store(true, std::memory_order_relaxed);
+            clearFramesLeft_ = kClearConfirmSeconds * sampleRate_;
+            monitorDirty_.store(true, std::memory_order_relaxed);
+        }
+        else if (!on && armed)
+        {
+            clearArmed_.store(false, std::memory_order_relaxed);
+            clearPattern(selected);
+        }
+        else if (on && armed)
+        {
+            clearFramesLeft_ -= frames;
+            if (clearFramesLeft_ <= 0.0)
+            {
+                clearArmed_.store(false, std::memory_order_relaxed);
+                set(kClear, 0.0f);   // like the cells: written back, the display refreshed below
+                monitorDirty_.store(true, std::memory_order_relaxed);
+            }
+        }
+    }
+
+    // Every step of pattern p off (velocities back to 100); its length stays.
+    void clearPattern(int p)
+    {
+        for (int lane = 0; lane < kLanes; ++lane)
+        {
+            bits_[p][lane].store(0, std::memory_order_relaxed);
+            for (int step = 0; step < kSteps; ++step) vel_[p][lane][step].store(100, std::memory_order_relaxed);
+        }
+        if ((lastEdit_.load(std::memory_order_relaxed) & 0xf) == p) lastEdit_.store(-1, std::memory_order_relaxed);
+        gridDirty_.store(true, std::memory_order_relaxed);
+    }
+
+    // ----- pattern triggers ---------------------------------------------------------
 
     void stopAllPlayers()
     {
@@ -1412,16 +1454,17 @@ private:
 
     int lowKey() const { return lowKeyNote(mpc::clamp(getInt(kLowKey), 0, 4)); }
 
-    // Any MIDI channel. The trigger notes come first, then the sound notes, then the keyboard.
+    // Any MIDI channel. The trigger notes (16 white keys from Pad Note) come first, then Mode
+    // Sound, then the sound notes, then the keyboard.
     void handleNoteOn(int note, int velocity)
     {
         const int low = lowKey();
-        const int pad = getInt(kPadNote);
+        const int padKey = whiteKeyIndex(note, padRootNote(mpc::clamp(getInt(kPadNote), 0, kPadNoteChoices - 1)));
         const int mode = getInt(kMode);
         int action = kInNone, a = 0, b = 0;
-        if (note >= pad && note < pad + kPatterns)
+        if (padKey >= 0 && padKey < kPatterns)
         {
-            a = note - pad;
+            a = padKey;
             action = kInFire;
             firePattern(a, note, velocity);
         }
@@ -1512,20 +1555,20 @@ private:
     drumgrid::Sample* current_[kLanes] = {};
     std::atomic<drumgrid::Sample*> incoming_[kLanes];
     std::atomic<drumgrid::Sample*> retired_[kLanes][kRetireSlots];
-    std::atomic<bool> audition_[kLanes] = {};
-    std::atomic<int> request_[kLanes] = {};            // folder * kFileSlots + file, or -1
+    std::atomic<int> request_[kLanes] = {};            // Sample control entry to load, or -1
     std::atomic<bool> pathPending_[kLanes] = {};
-    std::atomic<int> folderSel_[kLanes] = {};           // 0 = Intern
-    std::atomic<int> fileSel_[kLanes] = {};
+    std::atomic<int> fileSel_[kLanes] = {};             // Sample control entry, 0 = Intern
     std::mutex sourceMutex_;
     std::string source_[kLanes];                         // file each lane plays, "" = Intern
     std::string pathRequest_[kLanes];
-    std::vector<drumgrid::SampleFolder> folders_;        // written by the worker before scanned_
+    std::vector<drumgrid::SampleFile> files_;            // written by the worker before scanned_
     std::atomic<bool> scanned_{false};
     std::atomic<bool> knobSyncPending_{false};
     std::atomic<bool> quit_{false};
     std::thread worker_;
 
+    std::atomic<bool> clearArmed_{false}; // "Clear" tapped once, waiting for the second tap
+    double clearFramesLeft_ = 0.0;
     std::atomic<int> lastEdit_{-1};      // step switched on last (packEdit), for "Velocity"
     std::atomic<int> noteIn_{-1};        // last note received and what it did, for "Note In"
 };

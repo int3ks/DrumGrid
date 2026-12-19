@@ -28,33 +28,36 @@
 - [x] 2.1: Seite PATTERN mit 4×4-Pattern-Pads (Radio-Gruppe per `patch_skin.py`)
 - [x] 2.2: Samples von den MPC-Laufwerken auf SOUND wählen (Folder/Sample), Laden im Hintergrund, Pfad im Projekt
 - [x] 2.3: Modi Edit/Select/Sound (PLAY entfällt), Trigger-Noten ab Pad Note in jedem Mode, Layout folgt der Länge, Lanes-Fenster mit Lane-Namen, Keyboard schaltet nur ein, Loop-Schalter
+- [x] 2.4: Trigger auf 16 weißen Tasten (MPC-Pads: Notes, C Major, Start on root note), PATTERN-Pads wie die MPC angeordnet, Clear mit Bestätigung, feste Lane-Farben (Color), Samples nur noch aus Content (kein Laufwerks-Browser, kein Auto-Abspielen)
 
 ## Nächste Schritte
 
-### 1. Test von 2.3 auf der MPC Live III
+### 1. Test von 2.4 auf der MPC Live III
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
 - [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
 - [ ] Lanes/Pattern/Length wechseln: aktualisiert sich das Raster samt Lane-Namen?
-- [ ] Trigger-Noten: Pads auf Noten 0–15 legen; feuern sie Pattern? Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
+- [ ] Trigger-Noten: Pads auf Notes/C Major/Start on root note, Pad Note auf das C von Pad 1; feuern alle 16 Pads ihr Pattern? Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
 - [ ] Trigger im Clip/Arranger aufnehmen und abspielen, währenddessen im Mode Edit ein Pattern ändern
 - [ ] Loop On mit MPC-Play: Pattern läuft im Takt, Swing, verschiedene Längen
 - [ ] SOUND: Lane wechseln, Regler zeigen die Werte der Lane
 - [x] Welche Noten schicken die Pads? Kanal 1, Noten je nach MPC-Pad-Einstellung (z.B. N45, N47, N41), kein MPE (19.12.2026)
 - [ ] Keyboard: weiße Tasten schalten Steps ein (EDIT), wählen Pattern (SELECT), spielen die Lane (SOUND); Velocity-Regler folgt
 - [ ] PATTERN-Seite: Pads antippen wählt das Pattern, die Auswahl leuchtet
-- [ ] Velocity-Farben im Raster gut zu unterscheiden?
+- [ ] Lane-Farben und Velocity-Helligkeit im Raster gut zu unterscheiden? Color auf SOUND ändert Raster und Namen?
+- [ ] Clear: erster Tipp zeigt `Sure?`, zweiter löscht, ohne zweiten springt der Schalter nach 3 s sichtbar zurück?
 - [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
 - [ ] Ein Sample per `samples.txt` von der internen Platte laden, z.B. `kick = /media/MCP SATA/Expansions/…/Kick.wav`
 
 ### 2. Pads
 MPE ist mit 2.1 entfernt. Die Pads senden Noten wie ein Keyboard und tun, was ihre Note tut.
-- [x] 2.3: Pads und Keyboard werden über Notenbereiche getrennt: Trigger-Noten ab `Pad Note` (Standard 0–15), Keyboard ab `Low Key`. Pad und Keyboard, live und Sequencer lassen sich sonst nicht unterscheiden.
+- [x] 2.3: Pads und Keyboard werden über Notenbereiche getrennt: Trigger-Noten ab `Pad Note`, Keyboard ab `Low Key`. Pad und Keyboard, live und Sequencer lassen sich sonst nicht unterscheiden.
+- [x] 2.4: Alle 16 Pads senden verschiedene Noten nur mit Pad-Modus Notes, C Major, Start on root note (Bank B), also weiße Tasten; die Trigger folgen dem. Pad 1 unten links, 13 oben links (19.12.2026).
 - Pad-LEDs: Das SDK bietet keine Schnittstelle dafür, und die MPC verwirft MIDI vom Plugin. Nur weiterverfolgen, falls sich doch ein Weg findet.
 
-### 3. Samples von der MPC-Platte auf dem Gerät prüfen
-Gebaut in 2.2 (Ordner unter `/media/*/Expansions` und `/media/*/samples`), getestet nur mit einem Test-Laufwerk.
-- [ ] Wie lange dauert die Suche auf der internen Platte mit vielen Expansions? Bleibt die MPC dabei flüssig?
-- [ ] Folder/Sample-Regler: Lassen sie sich mit dem Q-Link fein genug drehen, wenn es Hunderte Ordner gibt? Sonst Ordner in Gruppen (Expansion → Ordner) aufteilen
+### 3. Samples aus Content auf dem Gerät prüfen
+Der Laufwerks-Browser aus 2.2/2.3 hat auf der MPC nicht funktioniert (Vorschau-Loops der Expansions spielten sofort los). Seit 2.4 blättert **Sample** nur durch die WAVs im Content-Ordner des Plugins, getestet mit einem Test-Ordner.
+- [ ] Eigene Samples nach `Content/` kopieren: erscheinen sie unter Sample, laden sie ohne Aussetzer?
+- [ ] Lässt sich der Sample-Regler mit dem Q-Link fein genug drehen, wenn es Hunderte Dateien gibt?
 - [ ] Passen die Namen neben den Regler, oder schneidet die MPC sie ab?
 - [ ] Projekt speichern und neu laden: kommen die Samples wieder?
 - [ ] Speicher: 16 lange Stereo-Samples (bis 10 s) brauchen bis zu ~60 MB

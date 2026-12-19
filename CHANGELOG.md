@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.0
+
+- **Pads in C-Dur:** Die Trigger-Noten sind jetzt die **16 weißen Tasten** ab **Pad Note**. Das passt zu den MPC-Pads mit Pad-Modus „Notes“, Tonart **C Major** und „Start on root note“ (Pad 1 = C, Pad 2 = D …). **Pad Note** wählt das C, bei dem es losgeht (C-2 bis C6); welche Note Pad 1 sendet, zeigt **Note In** auf SETUP. Die Pad-Einstellung der MPC selbst kann ein Plugin nicht ändern.
+- **PATTERN-Seite wie die Pads angeordnet:** Pattern 1 unten links, 4 unten rechts, 13 oben links, 16 oben rechts.
+- **Pattern löschen:** Neuer Schalter **Clear** auf GRID. Einmal tippen zeigt „Sure?“, ein zweites Tippen innerhalb von 3 Sekunden löscht alle Steps des gewählten Patterns (die Länge bleibt). Ohne zweites Tippen springt der Schalter zurück. Langes Drücken auf das Raster kann die MPC einem Plugin nicht melden.
+- **Feste Lane-Farben:** Jede Lane hat ihre eigene Farbe (Kick gelb, Snare blau, Clap rot, CHat grün …), im Raster und beim Lane-Namen. Schiebst du das Fenster mit **Lanes**, wandern die Farben mit. Auf SOUND stellst du mit **Color** die Farbe der gewählten Lane ein (8 Farben). Die Velocity zeigt weiter die Helligkeit.
+- **Samples aus dem Content-Ordner:** **Sample** auf SOUND blättert durch alle WAV-Dateien im Ordner `Content` des Plugins (auch in Unterordnern), ganz links **Intern**. Kopiere deine Samples dorthin. Die Laufwerkssuche und der Regler **Folder** sind entfallen.
+- Ein gewähltes Sample spielt nicht mehr von selbst los. Zum Anhören Mode **Sound** wählen und eine Taste spielen.
+- Das Projekt speichert den Pfad des Samples innerhalb von `Content`, so findet es die Datei auch, wenn der Plugin-Ordner auf einem anderen Laufwerk liegt.
+- Automation und Q-Link-Zuordnungen auf Parametern hinter den Lane-Reglern zeigen nach dem Update auf andere Parameter (neue Farb-Parameter, Folder entfallen).
+
 ## 2.3.0
 
 - **Mode Edit / Select / Sound** auf GRID, PATTERN und SOUND (überall derselbe Schalter). **Edit:** weiße Tasten schalten Steps ein. **Select:** weiße Tasten wählen das Pattern. **Sound:** jede Taste spielt die Lane, die auf SOUND gewählt ist, zum Einstellen des Klangs. Welche Seite gerade angezeigt wird, kann das Plugin nicht erkennen, deshalb der Schalter.

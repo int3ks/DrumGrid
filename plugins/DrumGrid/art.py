@@ -6,14 +6,15 @@
 Needs Pillow. The PNGs and ui.json are committed, so the build itself does not run this.
 
 The GRID page shows the selected pattern as an 8x8 grid in the right half of the screen. Every
-cell is a picture following its "Cell n" parameter (32 frames, see CellState in DrumGrid.cpp:
-off, beyond the end, and "on" in 8 velocity shades per lane colour). The generator cannot make
+cell is a picture following its "Cell n" parameter (128 frames, see CellState in DrumGrid.cpp:
+beyond the end, off, and "on" in 8 velocity shades, in each of the 8 lane colours). The generator cannot make
 pictures touchable, so scripts/patch_skin.py puts an invisible toggle button over each cell
 after the build. Two thin bars show the playhead, and labels on the left name the lane of each
-block of rows (they follow the "Row n" parameters, which the plugin sets from the pattern's length
-and "Lanes").
+block of rows in its colour (they follow the "Row n" parameters, which the plugin sets from the
+pattern's length, "Lanes" and the lane colours).
 
-The PATTERN page shows the 16 patterns as 4x4 pads (pattern 1 top left). The generator has no
+The PATTERN page shows the 16 patterns as 4x4 pads, laid out like the MPC's pads (pattern 1
+bottom left, 13 top left). The generator has no
 such widget either: art.py writes their pictures and skin_buttons.json, and patch_skin.py adds
 them to the page as one 16-button radio group bound to "Pattern".
 """
@@ -30,14 +31,21 @@ ASSETS = os.path.join(HERE, "assets")
 BG = (0x21, 0x1A, 0x16, 255)
 PANEL = (0x2C, 0x24, 0x1F, 255)
 PANEL_EDGE = (0x45, 0x38, 0x2F, 255)
-ON_A = (0xE0, 0x8B, 0x35, 255)          # lane colour A (amber)
+ON_A = (0xE0, 0x8B, 0x35, 255)          # PATTERN page: the selected pad (amber)
 ON_A_EDGE = (0xFF, 0xC2, 0x7A, 255)
-ON_B = (0x3F, 0xB0, 0xC0, 255)          # lane colour B (teal), every other lane in a multi-lane layout
-ON_B_EDGE = (0x9C, 0xE6, 0xF0, 255)
-OFF_A = (0x3B, 0x31, 0x2B, 255)
-OFF_A_BEAT = (0x55, 0x46, 0x3B, 255)
-OFF_B = (0x2C, 0x36, 0x38, 255)
-OFF_B_BEAT = (0x3C, 0x4B, 0x4E, 255)
+# Lane colours, in the order of the "Color" choices (kColorNames in DrumGrid.cpp).
+LANE_COLORS = (
+    (0xF2, 0xC9, 0x2E, 255),   # Yellow
+    (0xF0, 0x8A, 0x2C, 255),   # Orange
+    (0xE8, 0x4F, 0x4F, 255),   # Red
+    (0xEC, 0x6F, 0xB4, 255),   # Pink
+    (0xA7, 0x78, 0xF0, 255),   # Purple
+    (0x4F, 0x93, 0xF2, 255),   # Blue
+    (0x3F, 0xC7, 0xD0, 255),   # Cyan
+    (0x62, 0xCC, 0x5C, 255),   # Green
+)
+WHITE = (0xFF, 0xFF, 0xFF, 255)
+OFF_BASE = (0x33, 0x2B, 0x26, 255)      # an off cell: this, tinted with the lane colour
 OUT = (0x26, 0x1F, 0x1B, 255)           # beyond the pattern's end
 OUT_EDGE = (0x33, 0x2A, 0x25, 255)
 PAD_OFF = (0x3B, 0x31, 0x2B, 255)       # PATTERN page pads
@@ -64,9 +72,10 @@ LANE_NAMES = ("Kick", "Snare", "Clap", "CHat", "OHat", "LTom", "HTom", "Perc",
               "Rim", "Shaker", "Cowbell", "Crash", "Ride", "Conga", "Bongo", "Clave")
 
 LAYOUT_LANES = (1, 2, 4, 8)           # "Layout" choices 1x64, 2x32, 4x16, 8x8
-CELL_FRAMES = 32                      # CellState range 0..31
+CELL_FRAMES = 128                     # CellState range 0..127
 VEL_LEVELS = 8
-ON_A_FRAME, ON_B_FRAME = 16, 24
+OFF_FRAME, ON_FRAME = 1, 64             # kCellOff, kCellOn
+LABEL_FRAMES = 1 + 16 * len(LANE_COLORS)
 
 FONT_DIRS = (os.path.join(HERE, "..", "..", ".sdk", "tools", "fonts"),)
 
@@ -98,17 +107,22 @@ def mix(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(4))
 
 
+def off_look(colour, beat):
+    return mix(OFF_BASE, colour, 0.26 if beat else 0.16)
+
+
 def cell_strip(beat):
-    """32 frames (CellState): 0 off A, 1 off B, 2 beyond the end, 3-15 unused (drawn as off A),
-    16-23 on A and 24-31 on B, each from the softest to the loudest velocity."""
-    off_a = OFF_A_BEAT if beat else OFF_A
-    off_b = OFF_B_BEAT if beat else OFF_B
-    looks = [(off_a, None, 0), (off_b, None, 0), (OUT, OUT_EDGE, 1)]
-    looks += [(off_a, None, 0)] * (ON_A_FRAME - len(looks))
-    for on, edge, off in ((ON_A, ON_A_EDGE, off_a), (ON_B, ON_B_EDGE, off_b)):
+    """128 frames (CellState): 0 beyond the end, 1-8 off in lane colour 1-8, 9-63 unused (drawn
+    as beyond the end), 64 + colour * 8 + level on, from the softest to the loudest velocity."""
+    out = (OUT, OUT_EDGE, 1)
+    looks = [out] + [(off_look(c, beat), None, 0) for c in LANE_COLORS]
+    looks += [out] * (ON_FRAME - len(looks))
+    for colour in LANE_COLORS:
+        off = off_look(colour, beat)
+        edge = mix(colour, WHITE, 0.45)
         for level in range(VEL_LEVELS):
             t = 0.35 + 0.65 * level / (VEL_LEVELS - 1)
-            looks.append((mix(off, on, t), mix(off, edge, t), 2))
+            looks.append((mix(off, colour, t), mix(off, edge, t), 2))
     assert len(looks) == CELL_FRAMES
     frames = []
     for fill, edge, width in looks:
@@ -149,16 +163,19 @@ def col_playhead_strip():
 
 
 def row_label_strip():
-    """17 frames for the "Row n" parameters: 0 empty, k = lane k (number and name, right-aligned)."""
+    """129 frames for the "Row n" parameters: 0 empty, 1 + lane * 8 + colour = the lane's number
+    and name (right-aligned), the name in the lane colour."""
     frames = [Image.new("RGBA", (LABEL_W, CELL), CLEAR)]
     for k, name in enumerate(LANE_NAMES, start=1):
-        def paint(d, s, k=k, name=name):
-            right = (LABEL_W - 4) * s
-            for text, size, colour, top in ((str(k), 17, LABEL_NUMBER, 4), (name, 21, LABEL_TEXT, 26)):
-                f = font(size * s, "SemiBold")
-                box = d.textbbox((0, 0), text, font=f)
-                d.text((right - box[2], top * s - box[1]), text, font=f, fill=colour)
-        frames.append(supersampled(LABEL_W, CELL, paint))
+        for colour in LANE_COLORS:
+            def paint(d, s, k=k, name=name, colour=colour):
+                right = (LABEL_W - 4) * s
+                for text, size, fill, top in ((str(k), 17, LABEL_NUMBER, 4), (name, 21, colour, 26)):
+                    f = font(size * s, "SemiBold")
+                    box = d.textbbox((0, 0), text, font=f)
+                    d.text((right - box[2], top * s - box[1]), text, font=f, fill=fill)
+            frames.append(supersampled(LABEL_W, CELL, paint))
+    assert len(frames) == LABEL_FRAMES
     return strip(frames, LABEL_W, CELL)
 
 
@@ -206,10 +223,11 @@ def pattern_pad_name(number, on):
 
 
 def pattern_buttons():
-    """skin_buttons.json: the PATTERN page pads for patch_skin.py (pattern 1 top left)."""
+    """skin_buttons.json: the PATTERN page pads for patch_skin.py, laid out like the MPC's pads
+    (pattern 1 bottom left, 4 bottom right, 13 top left)."""
     buttons = []
     for i in range(16):
-        row, col = divmod(i, 4)
+        row, col = 3 - i // 4, i % 4
         x = GRID_X + col * (PAD + OUTER)
         y = GRID_Y + row * (PAD + OUTER)
         buttons.append({"name": "pattern pad %d" % (i + 1), "param": "Pattern",
@@ -241,28 +259,28 @@ def grid_page():
             "w": CELL, "h": CELL, "param": f"Cell {cell + 1}", "frames": CELL_FRAMES})
     for row in range(8):
         art.append({"image": "row_label.png", "x": LABEL_X, "y": GRID_Y + cell_pos(row), "w": LABEL_W, "h": CELL,
-                    "param": f"Row {row + 1}", "frames": 17})
+                    "param": f"Row {row + 1}", "frames": LABEL_FRAMES})
     art.append({"image": "play_row.png", "x": ROW_BAR_X, "y": GRID_Y, "w": BAR, "h": GRID,
                 "param": "Play Row", "frames": 16})
     art.append({"image": "play_col.png", "x": GRID_X, "y": GRID_Y + GRID + 6, "w": GRID, "h": BAR,
                 "param": "Play Col", "frames": 9})
     controls = by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Swing")],
-        [ctl("Velocity", "fader"), ctl("Lanes"), ctl("Loop", "switch")],
+        [ctl("Velocity", "fader"), ctl("Lanes"), ctl("Loop", "switch"), ctl("Clear", "switch")],
     ])
     return {"name": "GRID", "controls": controls, "art": art}
 
 
 def ui():
     sound = {"name": "SOUND", "controls": by_columns([
-        [ctl("Lane", overlay="menu"), ctl("Folder"), ctl("Sample"), ctl("Mute", "switch")],
+        [ctl("Lane", overlay="menu"), ctl("Sample"), ctl("Color", overlay="menu"), ctl("Mute", "switch")],
         [ctl("Level", "fader"), ctl("Pan", polarity="bipolar"), ctl("Tune", polarity="bipolar"), ctl("Decay")],
         [ctl("Start"), ctl("Vel Sens"), ctl("Filter"), ctl("Reso")],
         [ctl("Mode", "switch"), ctl("Drive")],
     ])}
     pattern = {"name": "PATTERN", "controls": by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Playing")],
-        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch"), ctl("Pad Note")],
+        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch"), ctl("Pad Note", overlay="menu")],
     ])}
     setup = {"name": "SETUP", "controls": by_columns([
         [ctl("Master", "fader"), ctl("Bus Drive"), ctl("Bus Tone")],

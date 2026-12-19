@@ -69,24 +69,34 @@ Wie viele Lanes das Raster zeigt, folgt aus der **Length** des Patterns:
 | 9–16 Steps | 4 Lanes, je 2 Zeilen |
 | 1–8 Steps | 8 Lanes, eine Zeile pro Lane |
 
-- **Lanes** schiebt das Fenster durch die 16 Lanes: bei 16 Steps `1-4`, `2-5` … `13-16`, bei 32 Steps `1-2`, `2-3` … `15-16`, bei 64 Steps eine Lane (`1` … `16`). Links neben dem Raster stehen Nummer und Name jeder angezeigten Lane. Die Lanes wechseln sich farblich ab (orange/türkis).
+- **Lanes** schiebt das Fenster durch die 16 Lanes: bei 16 Steps `1-4`, `2-5` … `13-16`, bei 32 Steps `1-2`, `2-3` … `15-16`, bei 64 Steps eine Lane (`1` … `16`). Links neben dem Raster stehen Nummer und Name jeder angezeigten Lane.
+- **Farben:** Jede Lane hat ihre feste Farbe (Standard: Kick gelb, Snare blau, Clap rot, CHat grün, OHat türkis …), im Raster und beim Namen. Schiebst du das Fenster, wandern die Farben mit: Bei 32 Steps zeigt `1-2` oben gelb (Kick) und unten blau (Snare), `2-3` oben blau und unten rot (Clap). Die Farbe stellst du auf SOUND mit **Color** ein. Die Helligkeit einer Zelle zeigt die Velocity.
 - Die Keyboard-Tasten folgen dem Raster: Bei 32 Steps sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 die der unteren. Meist reichen die ersten 32 Tasten.
 - **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende (z.B. die letzten 3 jeder Zeile bei 5 Steps) sind dunkel und lassen sich nicht schalten.
 - **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
+- **Clear** löscht das gewählte Pattern: einmal tippen, der Schalter zeigt `Sure?`; innerhalb von 3 Sekunden noch einmal tippen, alle Steps sind aus (die Länge bleibt). Ohne zweites Tippen springt er zurück, und nichts passiert.
 - **Loop** (Standard **Off**): **On** spielt das gewählte Pattern im Takt mit, solange die MPC läuft, damit du beim Bauen hörst, was du baust. Bei **Off** laufen nur Pattern, die per Trigger-Note gestartet wurden; so stört nichts, wenn Clip oder Arranger die Pattern abspielen.
 - Die Lauflicht-Balken links und unter dem Raster zeigen, welcher Step gerade spielt.
 
 ### PATTERN: wählen
 
-Rechts auf PATTERN liegen die 16 Pattern als 4×4-Feld, Pattern 1 oben links. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel**, **Pad Note** und **Playing** (welche Pattern gerade laufen).
+Rechts auf PATTERN liegen die 16 Pattern als 4×4-Feld, angeordnet wie die Pads der MPC: Pattern 1 unten links, 4 unten rechts, 13 oben links, 16 oben rechts. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel**, **Pad Note** und **Playing** (welche Pattern gerade laufen).
 
 Mit dem Keyboard wählst du ein Pattern im Mode **Select**: C1 = Pattern 1, D1 = Pattern 2 … D3 = Pattern 16.
 
 ### Pattern abfeuern (Pads, Clip, Arranger)
 
-Die 16 Noten ab **Pad Note** (PATTERN, Standard **C-2**, also die Noten 0–15) feuern Pattern 1–16 ab: Note 0 = Pattern 1, Note 1 = Pattern 2 … Note 15 = Pattern 16. Sie wirken **in jedem Mode**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM).
+Die **16 weißen Tasten ab Pad Note** (PATTERN, Standard **C-2**) feuern Pattern 1–16 ab: C = Pattern 1, D = 2, E = 3 … das nächste C = 8 … das D zwei Oktaven höher = 16. Schwarze Tasten in diesem Bereich feuern nichts. Die Trigger wirken **in jedem Mode**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM).
 
-So richtest du es ein: Lege die 16 Pads der MPC auf die Noten 0–15 (Pad 1 = Note 0 …). Dann spielst du mit den Pads die Pattern wie Drumloops auf einem Sampler-Pad, und **was Clip oder Arranger aufnehmen, sind genau diese Trigger**. Bearbeitest du währenddessen ein Pattern (Mode Edit, Keyboard und Raster), feuern die aufgenommenen Trigger weiter, und du hörst die Änderung beim nächsten Durchlauf.
+So richtest du die Pads ein (die Pad-Einstellung der MPC kann ein Plugin nicht selbst setzen):
+
+1. Auf der MPC für die Pads den Pad-Modus **Notes** wählen, Tonart **C**, Skala **Major**, **Start on root note** einschalten (z.B. auf Pad-Bank B). Dann sendet Pad 1 ein C, Pad 2 ein D und so weiter, nur weiße Tasten.
+2. Pad 1 schlagen und auf SETUP bei **Note In** ablesen, welche Note ankommt (z.B. `C3 -`).
+3. **Pad Note** auf genau dieses C stellen (C-2 bis C6). Danach zeigt Note In beim Pad-Schlag `C3 Fire 1`.
+
+Leg die Pads am besten in eine andere Oktave als die Keyboard-Tasten ab **Low Key**: Wo sich beide überschneiden, gewinnen die Trigger.
+
+Dann spielst du mit den Pads die Pattern wie Drumloops auf einem Sampler-Pad, und **was Clip oder Arranger aufnehmen, sind genau diese Trigger**. Bearbeitest du währenddessen ein Pattern (Mode Edit, Keyboard und Raster), feuern die aufgenommenen Trigger weiter, und du hörst die Änderung beim nächsten Durchlauf.
 
 Wichtig: DrumGrid kann nicht unterscheiden, ob eine Note live gespielt oder vom Sequencer der MPC kommt. Getrennt wird nur über die Tonhöhe. Nimm deshalb nur die Trigger-Noten auf; Keyboard-Tasten zum Bearbeiten sollten nicht in einem Clip landen (sonst schalten sie beim Abspielen Steps ein).
 
@@ -104,7 +114,7 @@ Wie ein Pattern läuft, bestimmt **Trigger**:
 
 Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song über die Pads 1, 2 und 3 und nimmst ihn im Arranger auf.
 
-Liegt **Pad Note** im Bereich der Keyboard-Tasten oder der Sound-Noten, gewinnen die Trigger-Noten.
+Liegt **Pad Note** im Bereich der Keyboard-Tasten oder der Sound-Noten, gewinnen die Trigger-Noten (nur ihre weißen Tasten; schwarze Tasten dazwischen tun weiter das, was sie ohne Pad Note täten).
 
 ### Die Sounds direkt spielen
 
@@ -114,16 +124,19 @@ Die 16 Noten direkt unter **Low Key** spielen die 16 Sounds, in jedem Mode. Bei 
 
 **Lane** (1–16) wählt die Lane, alle Regler der Seite gelten für sie. Im Mode **Sound** spielt jede Taste diese Lane, so hörst du jede Änderung sofort.
 
-### Sample von der MPC wählen
+### Sample wählen
 
-- **Folder:** `Intern` ist der eingebaute Sound der Lane. Weiter rechts folgen alle Ordner mit WAV-Dateien, die DrumGrid auf den Laufwerken der MPC gefunden hat: unter `Expansions` und `samples` auf der internen Platte, der SD-Karte und angeschlossenen USB-Laufwerken. Angezeigt wird der Ordnername, bei Expansions mit dem Namen der Expansion davor (z.B. `Vintage Kit/Kicks`).
-- **Sample:** die WAV-Datei in diesem Ordner.
+**Sample** blättert durch alle WAV-Dateien im Ordner `Content` des Plugins, auch in Unterordnern, alphabetisch nach Pfad (z.B. erst `Kicks/…`, dann `Snares/…`). Ganz links steht **Intern**, der eingebaute Sound der Lane.
 
-Sobald du einen Regler kurz loslässt, lädt DrumGrid die Datei im Hintergrund und spielt sie einmal an. Beim Ordnerwechsel ist das die erste Datei des Ordners. Lange Namen werden in der Mitte gekürzt (`Kick_Vintage_Analog_042` wird zu `Kick_Vint..log_042`).
+So kommen deine Samples dorthin: Kopiere sie auf der Platte, SD-Karte oder dem USB-Stick in den Plugin-Ordner unter `VST2 Plugins/int3ks - VST - DrumGrid/Content/`, gern in eigene Unterordner wie `Content/Kicks/`. Dann das Plugin auf der Spur neu laden.
 
-Nach dem Laden des Plugins zeigt **Folder** kurz `Scanning`, bis die Laufwerke durchsucht sind. Neue Dateien auf der Platte sieht DrumGrid erst, wenn du das Plugin neu lädst.
+Sobald du den Regler kurz loslässt, lädt DrumGrid die Datei im Hintergrund. Sie spielt **nicht** von selbst los: Zum Anhören Mode **Sound** wählen und eine Taste spielen. Lange Namen werden in der Mitte gekürzt (`Kick_Vintage_Analog_042` wird zu `Kick_Vint..log_042`).
 
-Das Projekt speichert für jede Lane den Pfad der Datei. Fehlt die Datei beim nächsten Laden, spielt die Lane ihren eingebauten Sound.
+Nach dem Laden des Plugins zeigt **Sample** kurz `Scanning`, bis der Ordner durchsucht ist. Neue Dateien sieht DrumGrid erst, wenn du das Plugin neu lädst.
+
+Das Projekt speichert für jede Lane den Pfad der Datei innerhalb von `Content`. Fehlt die Datei beim nächsten Laden, spielt die Lane ihren eingebauten Sound.
+
+**Color** wählt die Farbe der Lane im Raster (Yellow, Orange, Red, Pink, Purple, Blue, Cyan, Green).
 
 ### Klang
 
@@ -164,7 +177,7 @@ Die Closed Hat würgt eine klingende Open Hat ab, wie bei einer echten Drum Mach
 
 ## Eigene Samples
 
-Am einfachsten wählst du Samples auf der Seite SOUND (siehe oben). Die folgenden Wege legen fest, was **Intern** für eine Lane bedeutet, also ihren Standard-Sound.
+Am einfachsten legst du Samples in den Ordner `Content` und wählst sie auf der Seite SOUND (siehe oben). Die folgenden Wege legen fest, was **Intern** für eine Lane bedeutet, also ihren Standard-Sound.
 
 Erlaubt sind 8/16/24/32 Bit oder 32 Bit Float, Mono oder Stereo, jede Samplerate und höchstens 10 Sekunden (Längeres wird abgeschnitten). Diese Samples werden beim Laden des Plugins eingelesen; nach einer Änderung das Plugin auf der Spur neu laden.
 
@@ -181,6 +194,10 @@ Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können ü
 
 **`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht.
 
+
+## Projekte aus Version 2.3
+
+Pad Note bedeutet jetzt „16 weiße Tasten ab diesem C“ statt „16 Noten in Folge“. Der Standard C-2 bleibt C-2, andere Werte bitte neu einstellen. Samples, die mit 2.2 oder 2.3 von den Laufwerken gewählt wurden, lädt das Projekt weiter über ihren Pfad; auf SOUND zeigt **Sample** dann `Intern`, bis du eine Datei aus `Content` wählst. Automation und Q-Link-Zuordnungen auf Parametern hinter den Lane-Reglern zeigen nach dem Update auf andere Parameter.
 
 ## Projekte aus Version 2.2 und älter
 

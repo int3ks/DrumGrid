@@ -7,7 +7,7 @@
 | `plugins/DrumGrid/src/DrumGrid.cpp` | Plugin: Parameter, Pattern, Sequencer, Trigger-Noten, MIDI, Stimmen, Speichern/Laden |
 | `plugins/DrumGrid/src/DrumKit.h` | Synthese der 16 eingebauten Sounds |
 | `plugins/DrumGrid/src/SampleLoader.h` | Laden eigener WAVs, `samples.txt`, `DrumGrid-Info.txt` |
-| `plugins/DrumGrid/src/SampleBrowser.h` | sucht die WAV-Ordner auf den MPC-Laufwerken (SOUND: Folder/Sample) |
+| `plugins/DrumGrid/src/SampleBrowser.h` | listet die WAV-Dateien im Content-Ordner (SOUND: Sample) |
 | `plugins/DrumGrid/ui.json` | Touchscreen-Seiten (das SDK erzeugt daraus die Skins); wird von `art.py` erzeugt |
 | `plugins/DrumGrid/art.py` | erzeugt `assets/` (Raster- und Pad-Grafiken), `ui.json` und `skin_buttons.json`; braucht Pillow und die Schriften des SDK (`.sdk/tools/fonts`) |
 | `scripts/patch_skin.py` | legt nach dem Build unsichtbare Buttons über die Rasterzellen und fügt die Pattern-Pads hinzu (siehe „GRID-Seite“, „PATTERN-Seite“) |
@@ -15,7 +15,7 @@
 | `plugins/DrumGrid/Content/` | Wird 1:1 in den Plugin-Ordner kopiert |
 | `plugins/DrumGrid/README.md` | Bedienungsanleitung, liegt jedem Release-Zip bei |
 | `scripts/build.sh` | Build, Skin-Patch, Tests und Zip mit dem offiziellen SDK |
-| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, Modi Edit/Select/Sound, Trigger-Noten, Sample-Auswahl (mit Test-Laufwerk), SOUND-Seite, Speichern |
+| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, Modi Edit/Select/Sound, Trigger-Noten, Lane-Farben, Clear, Sample-Auswahl (mit Test-Plugin-Ordner über `MPC_PLUGIN_FOLDER`), SOUND-Seite, Speichern |
 | `.github/workflows/build.yml` | CI und Releases |
 
 ## Daten
@@ -23,14 +23,14 @@
 - 16 Pattern × 16 Lanes × 64 Steps: Bits als `std::atomic<uint64_t> bits_[16][16]`, Velocities als `std::atomic<uint8_t> vel_[16][16][64]`, Länge pro Pattern `lengths_[16]` (1–64).
 - Touchscreen, MIDI und Projekt-Laden schreiben aus verschiedenen Threads, darum Atomics.
 - Ein geladener Zustand wird in `loadExtraState()` zwischengespeichert und in `reset()` übernommen, das das Framework danach im Audio-Thread aufruft.
-- Kit-Synthese, Content-WAVs und Info-Datei: einmal im Konstruktor. Samples von den Laufwerken: im Worker-Thread (siehe „Samples von der MPC“). Nie in `process()`.
+- Kit-Synthese, Content-WAVs und Info-Datei: einmal im Konstruktor. Samples aus dem Content-Ordner: im Worker-Thread (siehe „Samples aus Content“). Nie in `process()`.
 
 ## Parameter
 
 - Pro Lane zehn Klangparameter (`level_N`, `tune_N`, `decay_N`, `drive_N` mit den IDs aus 1.x, neu `pan_N`, `mute_N`, `start_N`, `cutoff_N`, `reso_N`, `velsens_N`), automatisierbar und vom Framework gespeichert.
 - Die SOUND-Seite zeigt sie über zehn Spiegel-Parameter (`snd_level` …) für die Lane `snd_lane`. Ein Spiegel schreibt in den Parameter seiner Lane, ein Lane-Parameter (Automation, Laden) in den Spiegel, wenn seine Lane gezeigt wird. Kopiert wird der normalisierte Wert, und nur wenn er sich unterscheidet; so pendelt nichts hin und her.
 - `pat_length` spiegelt die Länge des gewählten Patterns.
-- Das Framework speichert Parameter über ihre `id`, die Reihenfolge zählt nur für Host-Automation. Neue Parameter trotzdem hinten anhängen. In 2.1 sind die Pad-/MPE-Parameter aus 2.0 entfallen; die Indizes der Parameter dahinter haben sich dadurch verschoben (Automation aus 2.0 auf diesen Parametern zeigt woanders hin). `low_key` und `step_vel` stehen hinter den Zellen. In 2.3 sind `layout` und `grid_page` entfallen (die Indizes dahinter haben sich wieder verschoben); `mode` hat jetzt Edit/Select/Sound statt Edit/Play/Select, ein gespeichertes Play (normalisiert 0,5) wird zu Select. Neu am Ende: `pad_note`, `loop`, `row_label_1`–`row_label_8`.
+- Das Framework speichert Parameter über ihre `id`, die Reihenfolge zählt nur für Host-Automation. Neue Parameter trotzdem hinten anhängen. In 2.1 sind die Pad-/MPE-Parameter aus 2.0 entfallen; die Indizes der Parameter dahinter haben sich dadurch verschoben (Automation aus 2.0 auf diesen Parametern zeigt woanders hin). `low_key` und `step_vel` stehen hinter den Zellen. In 2.3 sind `layout` und `grid_page` entfallen (die Indizes dahinter haben sich wieder verschoben); `mode` hat jetzt Edit/Select/Sound statt Edit/Play/Select, ein gespeichertes Play (normalisiert 0,5) wird zu Select. Neu am Ende: `pad_note`, `loop`, `row_label_1`–`row_label_8`. In 2.4 kommt `color_1`–`color_16` als elfter Block der Lane-Parameter dazu (mit Spiegel `snd_color`), `snd_folder` entfällt, `clear` steht am Ende; alles hinter den Lane-Blöcken hat neue Indizes. `pad_note` ist jetzt eine Auswahl C-2 … C6 (gespeicherter Wert 0 bleibt C-2).
 
 ## Sequencer
 
@@ -55,7 +55,7 @@ Alle Kanäle gleich; die MPC-Pads senden Noten wie ein Keyboard. `Low Key` = 12 
 
 | Eingang | Wirkung |
 |---|---|
-| Noten `Pad Note` … `Pad Note + 15` | Pattern 1–16 abfeuern (alle Modi, Vorrang vor allem anderen); Note-Off beendet es bei Gate |
+| weiße Taste k < 16 ab `Pad Note` (C-2 … C6, `12 · Auswahl`) | Pattern k + 1 abfeuern (alle Modi, Vorrang vor allem anderen); Note-Off beendet es bei Gate. Das passt zu MPC-Pads im Modus Notes, C Major, Start on root note (Pad n = n-te weiße Taste). |
 | jede Note, SOUND | Lane `snd_lane` spielen |
 | weiße Taste k, EDIT | Zelle k (Rasterreihenfolge, `cellTarget()`) **einschalten** (`fetch_or`, nie aus); speichert die Anschlagstärke, auch bei einem schon eingeschalteten Step, setzt `Velocity` darauf und spielt den Sound. Ab C1 gibt es 54 weiße Tasten bis Note 127. |
 | weiße Taste k < 16, SELECT | Pattern k + 1 wählen (`set(kPattern)` im Audio-Thread) |
@@ -78,15 +78,16 @@ Eine Seitenumschaltung gibt es nicht mehr: Bei `L` Lanes passen genau `64 / L` S
 
 Steps ≥ Länge des Patterns sind „hinter dem Ende“ und lassen sich nicht schalten.
 
-Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also nicht ansteuern, und das SDK bietet dafür auch sonst keine Schnittstelle. Ob eine Note vom Pad oder vom Keyboard kommt, sieht das Plugin nicht (beides kommt auf Kanal 1 an, je nach MPC-Einstellung mit beliebigen Noten), und welche Seite die MPC gerade zeigt, auch nicht (das SDK hat keinen Handler fürs Anzeigen einer Seite). Live gespielte und vom Sequencer kommende Noten sind ebenfalls nicht zu unterscheiden: Das VST-Flag `kVstMidiEventIsRealtime` reicht das Framework nicht durch, und ob die MPC es setzt, ist unbekannt. Deshalb trennt DrumGrid Trigger und Bearbeitung über Notenbereiche (`Pad Note`).
+Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also nicht ansteuern, und das SDK bietet dafür auch sonst keine Schnittstelle. Ob eine Note vom Pad oder vom Keyboard kommt, sieht das Plugin nicht (beides kommt auf Kanal 1 an, je nach MPC-Einstellung mit beliebigen Noten), und welche Seite die MPC gerade zeigt, auch nicht (das SDK hat keinen Handler fürs Anzeigen einer Seite). Live gespielte und vom Sequencer kommende Noten sind ebenfalls nicht zu unterscheiden: Das VST-Flag `kVstMidiEventIsRealtime` reicht das Framework nicht durch, und ob die MPC es setzt, ist unbekannt. Deshalb trennt DrumGrid Trigger und Bearbeitung über Notenbereiche (`Pad Note`). Die Pad-Einstellungen der MPC (Modus, Tonart, Oktave) kann ein Plugin nicht setzen.
 
 ## GRID-Seite
 
-- 64 Int-Parameter `cell_1`–`cell_64` („Cell n“, 0–31) zeigen die Zellen: 0 aus (Farbe A), 1 aus (Farbe B), 2 hinter dem Ende, 3–15 ungenutzt (gezeichnet wie 0), 16–23 an in Farbe A und 24–31 an in Farbe B, jeweils + Velocity-Stufe `min(7, (vel − 1) / 16)`. Die Farbe wechselt von Lane-Block zu Lane-Block. Jede Zelle ist ein Bild mit 32 Frames, das seinem Parameter folgt.
-- **Antippen:** Bilder nehmen auf der MPC keine Berührungen an, und der SDK-Generator kann keine anklickbaren Bilder erzeugen. `scripts/patch_skin.py` legt deshalb nach dem Build über jede Zelle einen unsichtbaren Button (`hit_area.png` des Kits, `numButtonsInGroup` 1) mit demselben Parameter. Die MPC lässt so einen Button leuchten, solange der Parameter in der oberen Hälfte steht, und schreibt beim Tippen das andere Ende: 0 auf eine leuchtende Zelle, 31 auf eine dunkle. Das Plugin liest jeden Wert ≥ 16 als „Step an“, < 16 als „Step aus“, und schreibt im nächsten Audio-Block den echten Zustand zurück. Weil der Zustand immer dasselbe sagt wie das Pattern, ändert das Wiederherstellen eines Projekts oder ein Neu-Zeichnen nichts.
+- 64 Int-Parameter `cell_1`–`cell_64` („Cell n“, 0–127) zeigen die Zellen in der Farbe ihrer Lane (`color_N`, 8 Farben): 0 hinter dem Ende, 1 + Farbe aus, 9–63 ungenutzt (gezeichnet wie 0), 64 + Farbe · 8 + Velocity-Stufe `min(7, (vel − 1) / 16)` an. Jede Zelle ist ein Bild mit 128 Frames, das seinem Parameter folgt. Alle „aus“-Zustände liegen in der unteren, alle „an“-Zustände in der oberen Hälfte; darauf beruht das Antippen.
+- **Antippen:** Bilder nehmen auf der MPC keine Berührungen an, und der SDK-Generator kann keine anklickbaren Bilder erzeugen. `scripts/patch_skin.py` legt deshalb nach dem Build über jede Zelle einen unsichtbaren Button (`hit_area.png` des Kits, `numButtonsInGroup` 1) mit demselben Parameter. Die MPC lässt so einen Button leuchten, solange der Parameter in der oberen Hälfte steht, und schreibt beim Tippen das andere Ende: 0 auf eine leuchtende Zelle, 31 auf eine dunkle. Das Plugin liest jeden Wert ≥ 64 als „Step an“, < 64 als „Step aus“, und schreibt im nächsten Audio-Block den echten Zustand zurück. Weil der Zustand immer dasselbe sagt wie das Pattern, ändert das Wiederherstellen eines Projekts oder ein Neu-Zeichnen nichts.
 - Zurückgeschrieben wird erst im nächsten Block, nicht sofort: Das SDK ermittelt beim Build die Art jedes Parameters, indem es Werte setzt und die Anzeige liest; bei sofortigem Zurückschreiben hielte es die Zellen für Ein/Aus-Schalter.
 - `Play Row` (0–15) und `Play Col` (0–8) treiben die Lauflicht-Balken. Der Zeilen-Balken hat einen Frame pro Zeile und Layout (1 Lane: 8, 2 Lanes: 4 Paare, 4 Lanes: 2 Vierergruppen, 8 Lanes: alle). Sie werden im Audio-Thread gesetzt, **ohne** Host-Benachrichtigung; ob die MPC sie trotzdem neu zeichnet, muss sich auf dem Gerät zeigen.
-- Links vom Raster zeigen acht Bilder an `row_label_1`–`row_label_8` (0–16, 17 Frames) Nummer und Name der Lane in der ersten Zeile jedes Lane-Blocks; 0 = leer. `refreshGrid()` setzt sie mit den Zellen.
+- Links vom Raster zeigen acht Bilder an `row_label_1`–`row_label_8` (0–128, 129 Frames) Nummer und Name der Lane in der ersten Zeile jedes Lane-Blocks, den Namen in der Lane-Farbe: 1 + Lane · 8 + Farbe; 0 = leer. `refreshGrid()` setzt sie mit den Zellen; eine Farbänderung setzt `gridDirty_`.
+- **Clear** (`clear`, Bool): `serviceClear()` im Audio-Thread schaut einmal pro Block auf den Wert. Aus → an schaltet scharf (`clearArmed_`, Anzeige `Sure?`), an → aus innerhalb von 3 s löscht Bits und Velocities des gewählten Patterns. Läuft die Zeit ab, setzt das Plugin den Wert selbst auf aus (wie bei den Zellen ohne Host-Benachrichtigung). `Sure?` zeigt `formatValue()` nur, wenn scharf; so erkennen die SDK-Werkzeuge beim Build einen Ein/Aus-Schalter.
 - `Note In` / `Playing` sind Monitore: ihr Wert ist nur ein Zähler, der Text kommt aus `formatValue()`.
 
 ## PATTERN-Seite
@@ -95,19 +96,19 @@ Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also
 - Eine Radio-Gruppe braucht `replacementStrings` für ihren Parameter (ein Text pro Button). Der Generator schreibt sie nur für Parameter, die die SDK-Werkzeuge für Auswahllisten halten; „Pattern“ hat die Auswahl „1“…„16“ und gilt darum als Zahl. `skin_buttons.json` listet die Texte unter `strings`, `patch_skin.py` ergänzt sie. Davon profitiert auch das Menü am Pattern-Regler.
 - `tools/preview_ui.py` des SDK zeichnet die Seiten als PNG und warnt bei solchen Fehlern; der Validator erkennt sie nicht.
 
-## Samples von der MPC
+## Samples aus Content
 
-- **Worker-Thread** (`std::thread`, startet am Ende des Konstruktors, endet im Destruktor): durchsucht zuerst die Laufwerke, danach prüft er alle 15 ms, ob etwas zu laden ist.
-- **Suche** (`SampleBrowser.h`): jedes Laufwerk unter `/media`, darin die Ordner `Expansions` und `samples` (Groß-/Kleinschreibung egal), rekursiv bis Tiefe 10. Aufgenommen wird jeder Ordner mit mindestens einer `.wav`-Datei. Grenzen: 4000 Ordner, 4000 Dateien pro Ordner, 200 000 Verzeichniseinträge insgesamt. Die Liste ist danach fest (`scanned_`). Für Tests ersetzt die Umgebungsvariable `DRUMGRID_MEDIA` den Pfad `/media`; `scripts/build.sh` setzt sie auf einen leeren Pfad, damit die SDK-Werkzeuge überall dieselben Parameter sehen.
-- **Regler** `snd_folder` / `snd_file` sind Float 0–1: Index = `round(Wert · (Anzahl − 1))`, Ordner 0 = Intern. Die Anzahl steht erst zur Laufzeit fest, deshalb keine Auswahlliste. Die Anzeige kommt aus `formatValue()`. Als Float erkennen die SDK-Werkzeuge sie nur, solange der Build keine Laufwerke sieht (bei Text-Anzeigen mit wenigen festen Werten würden sie sie für eine Auswahlliste halten).
-- **Ablauf:** Regler bewegt (Audio- oder UI-Thread) → `request_[lane]` = Ordner · 4096 + Datei (nur Atomics). Der Worker lädt, wenn der Wert 120 ms gleich bleibt, in ein neues `Sample` und legt es in `incoming_[lane]`. Der Audio-Thread übernimmt es am Blockanfang, stoppt die Stimmen der Lane, spielt es einmal an und gibt das alte über `retired_` an den Worker zurück, der es freigibt. Intern ist `kit_[lane]`, das nie freigegeben wird.
-- **Projekt:** Der Pfad pro Lane (`source_`, unter `sourceMutex_`) steht im Speicherformat (Version 3). Beim Laden setzt `loadExtraState()` Pfad-Aufträge; die vorher vom Framework wiederhergestellten Reglerstellungen werden verworfen, weil die Ordnerliste eine andere sein kann. Danach stellt der Worker die Regler auf die Stelle des Pfads (`resolveIndices`, `knobSyncPending_`).
+- **Worker-Thread** (`std::thread`, startet am Ende des Konstruktors, endet im Destruktor): durchsucht zuerst den Content-Ordner, danach prüft er alle 15 ms, ob etwas zu laden ist.
+- **Suche** (`SampleBrowser.h`): `mpc::contentFolder()` rekursiv bis Tiefe 8, jede `.wav`-Datei, eine flache Liste sortiert nach Pfad (ohne Groß-/Kleinschreibung). Grenzen: 8000 Dateien, 100 000 Verzeichniseinträge. Die Liste ist danach fest (`scanned_`). Bis 2.3 wurden stattdessen die Laufwerke unter `/media` durchsucht; Vorschau-Loops der Expansions spielten dabei sofort los, deshalb nur noch Content. Tests setzen `MPC_PLUGIN_FOLDER` auf einen Test-Plugin-Ordner.
+- **Regler** `snd_file` ist Float 0–1: Index = `round(Wert · (Anzahl − 1))`, 0 = Intern. Die Anzahl steht erst zur Laufzeit fest, deshalb keine Auswahlliste. Die Anzeige kommt aus `formatValue()`. Beim Build liegen in Content keine WAVs, so erkennen die SDK-Werkzeuge ihn als Float.
+- **Ablauf:** Regler bewegt (Audio- oder UI-Thread) → `request_[lane]` = Index (nur Atomics). Der Worker lädt, wenn der Wert 120 ms gleich bleibt, in ein neues `Sample` und legt es in `incoming_[lane]`. Der Audio-Thread übernimmt es am Blockanfang, stoppt die Stimmen der Lane (es spielt nichts von selbst) und gibt das alte über `retired_` an den Worker zurück, der es freigibt. Intern ist `kit_[lane]`, das nie freigegeben wird.
+- **Projekt:** Der Pfad pro Lane (`source_`, unter `sourceMutex_`) steht im Speicherformat (Version 3), ab 2.4 relativ zu Content (`savedPath()`); absolute Pfade aus 2.2/2.3 werden weiter geladen (`fullPath()`). Beim Laden setzt `loadExtraState()` Pfad-Aufträge; die vorher vom Framework wiederhergestellte Reglerstellung wird verworfen, weil die Dateiliste eine andere sein kann. Danach stellt der Worker den Regler auf die Stelle des Pfads (`resolveIndex`, `knobSyncPending_`).
 - Ein ThreadSanitizer-Lauf des Tests (`-fsanitize=thread`) ist sauber.
 
 ## Speicherformat
 
-Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGrids Zusatzblock: Magic `DRGD`, Version 3, 16 Längen (je 1 Byte), 16 × 16 `uint64_t` Bits, 16 × 16 × 64 Velocity-Bytes, dann pro Lane der Sample-Pfad (`uint16_t` Länge + Bytes, leer = Intern). Version 2 (ohne Pfade, alle Lanes Intern) und Version 1 (DrumGrid 1.x: 16 `uint64_t`, 16 × 64 Velocities) wird als Pattern 1 geladen.
+Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGrids Zusatzblock: Magic `DRGD`, Version 3, 16 Längen (je 1 Byte), 16 × 16 `uint64_t` Bits, 16 × 16 × 64 Velocity-Bytes, dann pro Lane der Sample-Pfad (`uint16_t` Länge + Bytes, leer = Intern, sonst relativ zu Content oder absolut). Version 2 (ohne Pfade, alle Lanes Intern) und Version 1 (DrumGrid 1.x: 16 `uint64_t`, 16 × 64 Velocities) wird als Pattern 1 geladen.
 
 ## Versionsnummer
 
-`plugin.json` (`2.2.0`) und `info.version` in `DrumGrid.cpp` (`2200` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.2.0`. `scripts/build.sh` prüft das.
+`plugin.json` (`2.4.0`) und `info.version` in `DrumGrid.cpp` (`2400` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.4.0`. `scripts/build.sh` prüft das.

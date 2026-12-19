@@ -2,17 +2,17 @@
 
 Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut mit dem offiziellen [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
 
-- 16 Lanes mit eingebautem, 909-inspiriertem Kit oder WAV-Samples, am Bildschirm aus den Expansions- und Sample-Ordnern der MPC gewählt
+- 16 Lanes mit eingebautem, 909-inspiriertem Kit oder WAV-Samples aus dem Content-Ordner des Plugins, jede Lane in ihrer eigenen Farbe
 - 16 Pattern mit je eigener Länge (1–64 Steps), Velocity pro Step und Swing, im Tempo der MPC
 - **EDIT:** 8×8-Raster auf dem Touchscreen (antippbar, Velocity farbig) und auf den weißen Tasten eines Keyboards ab C1; je nach Länge 1, 2, 4 oder 8 Lanes, mit **Lanes** verschiebbar
-- **Trigger-Noten** (Standard 0–15, z.B. die MPC-Pads) feuern Pattern 1–16 ab (Fire, Gate, Loop), wie Drumloops auf einem Sampler-Pad, in jedem Mode, auch aus Clip und Arranger; Seite PATTERN mit 4×4-Pattern-Pads
+- **Trigger-Noten** (16 weiße Tasten ab Pad Note, passend zu den MPC-Pads in C-Dur) feuern Pattern 1–16 ab (Fire, Gate, Loop), wie Drumloops auf einem Sampler-Pad, in jedem Mode, auch aus Clip und Arranger; Seite PATTERN mit 4×4-Pattern-Pads
 - Seite SOUND: Level, Pan, Mute, Tune, Decay, Start, Vel Sens, Filter, Reso und Drive der gewählten Lane; Bus Drive und Bus Tone auf der Summe
 
 **Bedienung und Installation:** [plugins/DrumGrid/README.md](plugins/DrumGrid/README.md). Diese Anleitung liegt auch jedem Release-Zip bei.
 
 ## Stand
 
-Version 2.3.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 2.4.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 

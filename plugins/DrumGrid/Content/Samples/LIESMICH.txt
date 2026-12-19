@@ -1,8 +1,14 @@
 DrumGrid - eigene Samples
 =========================
 
-Lege hier eine WAV-Datei mit einem dieser Namen ab, um den eingebauten Sound
-der jeweiligen Lane zu ersetzen:
+Jede WAV-Datei im Ordner "Content" (auch in Unterordnern wie diesem) laesst
+sich auf der Seite SOUND mit dem Regler "Sample" fuer eine Lane auswaehlen.
+Kopiere deine Samples also einfach hierher oder in einen eigenen Ordner unter
+"Content", z.B. Content/Kicks/. Neue Dateien sieht DrumGrid, nachdem das
+Plugin neu geladen wurde.
+
+Eine Datei mit einem dieser Namen hier in Content/Samples ersetzt ausserdem
+den eingebauten Sound ("Intern") der jeweiligen Lane:
 
   kick.wav  snare.wav  clap.wav  closedhat.wav  openhat.wav  lowtom.wav
   hightom.wav  perc.wav  rim.wav  shaker.wav  cowbell.wav  crash.wav
@@ -11,7 +17,6 @@ der jeweiligen Lane zu ersetzen:
 Erlaubt: WAV, 8/16/24/32 Bit oder 32 Bit Float, Mono oder Stereo, beliebige
 Samplerate, maximal 10 Sekunden (laengere Dateien werden abgeschnitten).
 
-Die Samples werden beim Laden des Plugins eingelesen. Nach einer Aenderung das
-Plugin auf der Spur neu laden. Was geladen wurde, steht in DrumGrid-Info.txt im
-Plugin-Ordner. Beliebige Pfade (z.B. auf der MPC-Festplatte) gehen ueber
+Was geladen wurde, steht in DrumGrid-Info.txt im Plugin-Ordner. Beliebige
+Pfade (z.B. auf der MPC-Festplatte) als "Intern"-Sound gehen ueber
 ../samples.txt.
