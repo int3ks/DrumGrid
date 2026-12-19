@@ -13,7 +13,7 @@ Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut
 
 ## Stand
 
-Version 2.7.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 2.8.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 

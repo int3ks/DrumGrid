@@ -32,10 +32,12 @@
 - [x] 2.5: Feste Tasten: C-1 … B0 feuern Pattern 1–14, ab C1 Edit (Steps) oder Sound (16 Sounds); Select, Pad Note, Low Key entfallen; Top Lane (eine Lane pro Schritt), Button Clear Lane
 - [x] 2.6: Reverb und Delay (Send pro Lane, Einstellungen auf SETUP), Clear Lane trifft die zuletzt geänderte Lane, Sound-Mode setzt Top Lane, PATTERN in Lese-Reihenfolge, Seite HILFE, Aftertouch auf gehaltenen Trigger-Tasten (Pressure)
 - [x] 2.7: Trigger und Pressure pro Pattern gespeichert (Keyboard und Pads senden nur Kanal-Aftertouch)
+- [x] 2.8: Lauflicht im Raster (laufender Step mit weißem Rand)
 
 ## Nächste Schritte
 
-### 1. Test von 2.7 auf der MPC Live III
+### 1. Test von 2.8 auf der MPC Live III
+- [ ] Lauflicht im Raster: läuft es flüssig mit, auch bei hohem Tempo? Bleibt die MPC dabei bedienbar?
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
 - [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
 - [ ] Top Lane/Pattern/Length wechseln: aktualisiert sich das Raster samt Lane-Namen?

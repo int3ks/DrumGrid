@@ -80,13 +80,13 @@ Wie viele Lanes das Raster zeigt, folgt aus der **Length** des Patterns:
 | 1–8 Steps | 8 Lanes, eine Zeile pro Lane |
 
 - **Top Lane** wählt die Lane in der **ersten Zeile**, ein Schritt pro Lane, wie **Lane** auf SOUND (`1 Kick`, `2 Snare` …). Die nächsten Lanes füllen das Raster auf: Bei 32 Steps und Top Lane Kick kommt ab der Mitte die Snare, bei Top Lane Snare ab der Mitte die Clap. Zeilen hinter Lane 16 bleiben leer. Links neben dem Raster stehen Nummer und Name jeder Lane.
-- **Farben:** Jede Lane hat ihre feste Farbe (Standard: Kick gelb, Snare blau, Clap rot, CHat grün, OHat türkis …), im Raster und beim Namen. Die Farbe stellst du auf SOUND mit **Color** ein. Die Helligkeit einer Zelle zeigt die Velocity (8 Stufen, blass = leise).
+- **Farben:** Jede Lane hat ihre feste Farbe (Standard: Kick gelb, Snare blau, Clap rot, CHat grün, OHat türkis …), im Raster und beim Namen. Die Farbe stellst du auf SOUND mit **Color** ein. Die Helligkeit einer Zelle zeigt die Velocity (7 Stufen, blass = leise).
 - Die Tasten folgen dem Raster: Bei 32 Steps sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 die der unteren.
 - **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende (z.B. die letzten 3 jeder Zeile bei 5 Steps) sind dunkel und lassen sich nicht schalten.
 - **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
 - **Clear Lane** (Button) löscht im gewählten Pattern alle Steps der Lane, die du **zuletzt geändert** hast (Step ein- oder ausgeschaltet, am Bildschirm oder per Taste). Hast du seit dem letzten Wechsel von Pattern oder Top Lane (auch per Sound-Mode) nichts geändert, trifft es die Top Lane. Die Länge bleibt. Es gibt keine Rückfrage. Ob die Undo-Funktion der MPC das zurückholt, ist noch nicht getestet.
 - **Loop** (Standard **Off**): **On** spielt das gewählte Pattern im Takt mit, solange die MPC läuft, damit du beim Bauen hörst, was du baust. Bei **Off** laufen nur Pattern, die per Trigger gestartet wurden; so stört nichts, wenn Clip oder Arranger die Pattern abspielen.
-- Die Lauflicht-Balken links und unter dem Raster zeigen, welcher Step gerade spielt.
+- **Lauflicht:** Spielt das gewählte Pattern (abgefeuert oder mit Loop), leuchtet der laufende Step im Raster mit weißem Rand auf, in jeder sichtbaren Lane. Dazu zeigen die Balken links und unter dem Raster die Position.
 
 ## PATTERN: wählen und abfeuern
 

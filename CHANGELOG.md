@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0
+
+- **Lauflicht im Raster:** Spielt das gewählte Pattern (abgefeuert oder mit Loop), leuchtet der laufende Step im Raster mit weißem Rand auf, in jeder sichtbaren Lane und auf leeren wie gesetzten Steps.
+- Die Velocity im Raster hat jetzt 7 statt 8 Helligkeitsstufen (Platz für das Lauflicht).
+
 ## 2.7.0
 
 - **Trigger pro Pattern:** Fire, Gate oder Loop wird jetzt für jedes Pattern einzeln gespeichert, z.B. Strophe auf Loop und Fill-in auf Fire. Der Regler zeigt und ändert den Trigger des gewählten Patterns.

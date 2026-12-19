@@ -48,14 +48,17 @@ int failures = 0;
 constexpr int kBlock = 128;
 constexpr double kStepFrames = 44100.0 * 60.0 / 120.0 / 4.0;   // 5512.5
 
-// Cell states (CellState in DrumGrid.cpp): 0 beyond the end, 1 + colour off, 64 + colour * 8 +
+// Cell states (CellState in DrumGrid.cpp): 0 beyond the end, 1 + colour off, 9 + colour off under
+// the playhead, 120 + colour on under the playhead, 64 + colour * 7 +
 // velocity level 0..7 on. The lanes' default colours (kDefaultColor).
 constexpr int kOut = 0, kOff = 1, kOn = 64, kCellMax = 127;
 const int kColorOf[16] = {0, 5, 2, 7, 6, 1, 4, 3, 0, 7, 1, 6, 5, 2, 4, 3};
-int level(int vel) { return std::min(7, (vel - 1) / 16); }
+int level(int vel) { return std::min(6, (vel - 1) * 7 / 127); }
 int off(int lane, int colour = -1) { return kOff + (colour < 0 ? kColorOf[lane] : colour); }
-int on(int lane, int lvl) { return kOn + kColorOf[lane] * 8 + lvl; }
-bool onLane(int c, int lane) { return c >= on(lane, 0) && c <= on(lane, 7); }
+int on(int lane, int lvl) { return kOn + kColorOf[lane] * 7 + lvl; }
+int onPlay(int lane) { return 120 + kColorOf[lane]; }
+int offPlay(int lane) { return 9 + kColorOf[lane]; }
+bool onLane(int c, int lane) { return (c >= on(lane, 0) && c <= on(lane, 6)) || c == onPlay(lane); }
 // "Row n" label: 1 + lane * 8 + colour.
 int label(int lane, int colour = -1) { return 1 + lane * 8 + (colour < 0 ? kColorOf[lane] : colour); }
 
@@ -283,7 +286,7 @@ void testKeys(Plugin& p)
     // A key sets Velocity; Velocity then changes that step. The same key again keeps the step on
     // and gives it the new velocity.
     p.key(50, 127);
-    CHECK(p.cell(9) == on(0, 7), "D2 vel 127: cell 9 shows %d", p.cell(9));
+    CHECK(p.cell(9) == on(0, 6), "D2 vel 127: cell 9 shows %d", p.cell(9));
     CHECK(p.getInt("Velocity", 1, 127) == 127, "Velocity did not follow the key (%d)", p.getInt("Velocity", 1, 127));
     p.setInt("Velocity", 20, 1, 127);
     p.block();
@@ -312,7 +315,7 @@ void testTaps(Plugin& p)
     CHECK(p.cell(5) == on(0, level(100)), "tap on dark cell 5: shows %d, expected on", p.cell(5));
     p.setInt("Velocity", 127, 1, 127);
     p.block();
-    CHECK(p.cell(5) == on(0, 7), "Velocity 127 after the tap: cell 5 shows %d", p.cell(5));
+    CHECK(p.cell(5) == on(0, 6), "Velocity 127 after the tap: cell 5 shows %d", p.cell(5));
     p.tap(5);
     CHECK(p.cell(5) == off(0), "tap on lit cell 5: shows %d, expected off", p.cell(5));
     p.setInt("Velocity", 1, 1, 127);
@@ -572,6 +575,32 @@ void testPressure(Plugin& p)
     p.silence();
 }
 
+void testPlayhead(Plugin& p)
+{
+    // Pattern 1 (16 steps: rows 1-2 Kick, rows 3-4 Snare) fired from C-1: the step playing lights
+    // up in every visible lane, on and off steps alike, and goes dark when the pattern ends.
+    p.pattern(1);
+    p.length(16);
+    p.lane(1);
+    p.tap(1);
+    p.silence();
+    CHECK(p.cell(1) == on(0, level(100)) && p.cell(2) == off(0), "before playing: cell 1 %d, cell 2 %d", p.cell(1), p.cell(2));
+    p.play({{0x90, 12, 100}});
+    p.block();
+    CHECK(p.cell(1) == onPlay(0), "step 1 playing: Kick cell 1 shows %d, expected %d", p.cell(1), onPlay(0));
+    CHECK(p.cell(17) == offPlay(1), "step 1 playing: Snare cell 17 shows %d, expected %d", p.cell(17), offPlay(1));
+    CHECK(p.cell(2) == off(0), "step 1 playing: cell 2 shows %d", p.cell(2));
+    p.play({{0x80, 12, 0}});
+    p.silence(int(1.2 * kStepFrames / kBlock));
+    CHECK(p.cell(2) == offPlay(0) && p.cell(1) == on(0, level(100)), "step 2 playing: cell 1 %d, cell 2 %d", p.cell(1), p.cell(2));
+    CHECK(p.countOn() == 1, "playhead changed the steps (%d on)", p.countOn());
+    p.silence(int(16.0 * kStepFrames / kBlock));
+    CHECK(p.text("Playing") == "-" && p.cell(16) == off(0) && p.cell(1) == on(0, level(100)),
+          "after the end: Playing \"%s\", cell 16 %d", p.text("Playing").c_str(), p.cell(16));
+    p.tap(1);
+    p.silence();
+}
+
 void testSoundPage(Plugin& p)
 {
     p.setInt("Lane", 1, 0, 15);                    // Snare
@@ -707,7 +736,7 @@ void testColors(Plugin& p)
     CHECK(p.text("Kick Color") == "Green", "Kick Color shows \"%s\"", p.text("Kick Color").c_str());
     CHECK(p.cell(1) == off(0, 7) && p.row(1) == label(0, 7), "green Kick: cell 1 %d, Row 1 %d", p.cell(1), p.row(1));
     p.tap(1);
-    CHECK(p.cell(1) == kOn + 7 * 8 + level(100), "green Kick step: cell 1 shows %d", p.cell(1));
+    CHECK(p.cell(1) == kOn + 7 * 7 + level(100), "green Kick step: cell 1 shows %d", p.cell(1));
     p.tap(1);
     p.setInt("Lane", 1, 0, 15);
     CHECK(p.text("Color") == "Blue", "SOUND page Color for Snare shows \"%s\"", p.text("Color").c_str());
@@ -863,6 +892,7 @@ int main(int argc, char** argv)
     testSoundPage(p);
     testColors(p);
     testPressure(p);
+    testPlayhead(p);
     testClear(p);
     testEffects(p);
     testState(p, argv[1]);

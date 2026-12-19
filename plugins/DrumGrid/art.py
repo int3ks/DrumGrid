@@ -74,8 +74,8 @@ LANE_NAMES = ("Kick", "Snare", "Clap", "CHat", "OHat", "LTom", "HTom", "Perc",
 
 LAYOUT_LANES = (1, 2, 4, 8)           # "Layout" choices 1x64, 2x32, 4x16, 8x8
 CELL_FRAMES = 128                     # CellState range 0..127
-VEL_LEVELS = 8
-OFF_FRAME, ON_FRAME = 1, 64             # kCellOff, kCellOn
+VEL_LEVELS = 7
+OFF_FRAME, OFF_PLAY_FRAME, ON_FRAME, ON_PLAY_FRAME = 1, 9, 64, 120   # CellState
 LABEL_FRAMES = 1 + 16 * len(LANE_COLORS)
 
 FONT_DIRS = (os.path.join(HERE, "..", "..", ".sdk", "tools", "fonts"),)
@@ -113,10 +113,12 @@ def off_look(colour, beat):
 
 
 def cell_strip(beat):
-    """128 frames (CellState): 0 beyond the end, 1-8 off in lane colour 1-8, 9-63 unused (drawn
-    as beyond the end), 64 + colour * 8 + level on, from the softest to the loudest velocity."""
+    """128 frames (CellState): 0 beyond the end, 1-8 off in lane colour 1-8, 9-16 off under the
+    playhead, 17-63 unused (drawn as beyond the end), 64 + colour * 7 + level on, from the softest
+    to the loudest velocity, 120-127 on under the playhead (bright, with a white rim)."""
     out = (OUT, OUT_EDGE, 1)
     looks = [out] + [(off_look(c, beat), None, 0) for c in LANE_COLORS]
+    looks += [(mix(mix(off_look(c, beat), c, 0.25), WHITE, 0.1), WHITE, 3) for c in LANE_COLORS]
     looks += [out] * (ON_FRAME - len(looks))
     for colour in LANE_COLORS:
         off = off_look(colour, beat)
@@ -124,6 +126,8 @@ def cell_strip(beat):
         for level in range(VEL_LEVELS):
             t = 0.35 + 0.65 * level / (VEL_LEVELS - 1)
             looks.append((mix(off, colour, t), mix(off, edge, t), 2))
+    assert len(looks) == ON_PLAY_FRAME
+    looks += [(mix(colour, WHITE, 0.45), WHITE, 4) for colour in LANE_COLORS]
     assert len(looks) == CELL_FRAMES
     frames = []
     for fill, edge, width in looks:
@@ -286,7 +290,8 @@ HELP_TEXT = [
      "Top Lane: Lane der ersten Zeile",
      "Clear Lane: löscht die zuletzt",
      "  geänderte Lane",
-     "Loop: Pattern läuft mit der MPC"],
+     "Loop: Pattern läuft mit der MPC",
+     "Weißer Rand: der Step, der spielt"],
     ["**PATTERN**",
      "Pattern zum Bearbeiten wählen",
      "Trigger (je Pattern): Fire / Gate / Loop",

@@ -189,13 +189,15 @@ enum NoteIn { kInNone = 0, kInStep, kInOut, kInSound, kInFire, kInPress, kInPres
 enum Trigger { kTrigFire = 0, kTrigGate = 1, kTrigLoop = 2 };
 enum Voices { kVoicesMono = 0, kVoicesPoly = 1 };
 
-// What a grid cell shows, in its lane's colour. 0..63 read as "off" (0 beyond the pattern's end,
-// 1 + colour an off step; the rest is unused), 64..127 as "on": kCellOn + colour * 8 + the step's
-// velocity in 8 levels. A tap on a dark cell writes kCellMax, on a lit one 0.
-constexpr int kVelLevels = 8;
-enum CellState { kCellOut = 0, kCellOff = 1, kCellOn = 64, kCellMax = 127 };
-static_assert(kCellOn + kColors * kVelLevels - 1 == kCellMax, "cell states fill the upper half");
-inline int velLevel(int vel) { int l = (vel - 1) / 16; return l < 0 ? 0 : (l >= kVelLevels ? kVelLevels - 1 : l); }
+// What a grid cell shows, in its lane's colour. 0..63 read as "off", 64..127 as "on" (a tap on
+// a dark cell writes kCellMax, on a lit one 0):
+//   0 beyond the pattern's end, 1 + colour an off step, 9 + colour an off step under the playhead,
+//   64 + colour * 7 + the velocity in 7 levels an on step, 120 + colour an on step under the playhead.
+constexpr int kVelLevels = 7;
+enum CellState { kCellOut = 0, kCellOff = 1, kCellOffPlay = 9, kCellOn = 64, kCellOnPlay = 120, kCellMax = 127 };
+static_assert(kCellOn + kColors * kVelLevels == kCellOnPlay, "on states, then the on-playhead states");
+static_assert(kCellOnPlay + kColors - 1 == kCellMax, "cell states fill the upper half");
+inline int velLevel(int vel) { int l = (vel - 1) * kVelLevels / 127; return l < 0 ? 0 : (l >= kVelLevels ? kVelLevels - 1 : l); }
 
 // Index of a white key counted from lowKey (a C): C = 0, D = 1 ... B = 6, the next C = 7.
 // -1 for black keys and keys below lowKey.
@@ -965,7 +967,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 2700;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
+        info.version = 2800;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -1087,6 +1089,8 @@ private:
         if (!cellTarget(cell, lane, step, block)) return kCellOut;
         const int color = laneColor(lane);
         const bool on = (bits_[selectedPattern()][lane].load(std::memory_order_relaxed) & (uint64_t(1) << step)) != 0;
+        const bool playing = step == playheadStep_.load(std::memory_order_relaxed);
+        if (playing) return (on ? kCellOnPlay : kCellOffPlay) + color;
         if (!on) return kCellOff + color;
         const int level = velLevel(vel_[selectedPattern()][lane][step].load(std::memory_order_relaxed));
         return kCellOn + color * kVelLevels + level;
@@ -1577,6 +1581,9 @@ private:
                 col = local % kGridSize + 1;
             }
         }
+        // The step playing lights up in the grid (in every visible lane).
+        const int shown = (step >= 0 && step < patternLength(selected)) ? step : -1;
+        if (playheadStep_.exchange(shown, std::memory_order_relaxed) != shown) gridDirty_.store(true, std::memory_order_relaxed);
         if (row != getInt(kPlayRow)) set(kPlayRow, static_cast<float>(row));
         if (col != getInt(kPlayCol)) set(kPlayCol, static_cast<float>(col));
     }
@@ -1699,6 +1706,7 @@ private:
 
     std::atomic<bool> clearRequest_{false}; // "Clear Lane" pressed, done by the next block
     std::atomic<int> lastEdit_{-1};      // step switched on last (packEdit), for "Velocity"
+    std::atomic<int> playheadStep_{-1};  // step of the selected pattern playing now, lit in the grid
     std::atomic<int> clearTarget_{-1};   // lane of the last grid change in the selected pattern, for "Clear Lane"
     std::atomic<int> noteIn_{-1};        // last note received and what it did, for "Note In"
 };
