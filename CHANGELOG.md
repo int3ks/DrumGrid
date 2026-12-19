@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.0
+
+- **Mode Edit / Select / Sound** auf GRID, PATTERN und SOUND (überall derselbe Schalter). **Edit:** weiße Tasten schalten Steps ein. **Select:** weiße Tasten wählen das Pattern. **Sound:** jede Taste spielt die Lane, die auf SOUND gewählt ist, zum Einstellen des Klangs. Welche Seite gerade angezeigt wird, kann das Plugin nicht erkennen, deshalb der Schalter.
+- **Keyboard schaltet nur ein:** Eine weiße Taste schaltet ihren Step immer ein; ist er schon an, bekommt er die neue Velocity. Ausschalten geht nur durch Antippen am Bildschirm.
+- **Pattern-Trigger auf eigenen Noten:** Die 16 Noten ab **Pad Note** (Seite PATTERN, Standard C-2 bis D#-1, Noten 0–15) feuern Pattern 1–16 ab, in **jedem** Mode. So spielen Clip und Arranger ihre aufgenommenen Trigger weiter, während du ein Pattern bearbeitest. Lege die MPC-Pads auf diese Noten. Der Mode **Play** entfällt.
+- **Layout folgt der Länge:** 64 Steps zeigen 1 Lane, 32 Steps 2 Lanes, 16 Steps 4, 8 Steps 8 Lanes. Die Regler **Layout** und **Page** sind weg.
+- **Lanes** (statt Top Lane) schiebt das Fenster: z.B. `1-4`, `2-5` … `13-16` bei 16 Steps, `1-2`, `2-3` bei 32. Links neben dem Raster stehen Nummer und Name jeder angezeigten Lane.
+- **Loop** auf GRID (Standard aus): Spielt das gewählte Pattern im Takt mit, solange die MPC läuft, zum Mithören beim Bearbeiten. Ausgeschaltet laufen nur die getriggerten Pattern, damit Clip und Arranger nicht gestört werden.
+- Automation und Q-Link-Zuordnungen auf Parametern hinter „Swing“ zeigen nach dem Update auf andere Parameter (Layout und Page sind entfallen).
+
 ## 2.2.0
 
 - **Samples von der MPC wählen:** Auf SOUND wählt **Folder** einen Ordner mit WAV-Dateien von den Laufwerken der MPC (unter `Expansions` und `samples` auf interner Platte, SD-Karte und USB) oder `Intern` (den eingebauten Sound), **Sample** die Datei darin. DrumGrid lädt sie im Hintergrund ohne Aussetzer und spielt sie einmal an.

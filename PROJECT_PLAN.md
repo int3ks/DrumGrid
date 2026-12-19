@@ -1,6 +1,6 @@
 # DrumGrid – Projektplan
 
-**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, 16 Pattern bis 64 Steps, programmiert im 8×8-Raster am Bildschirm oder mit den weißen Tasten eines Keyboards (EDIT), Pattern per Taste abgefeuert wie ein Sampler mit Drumloops (PLAY), Samples direkt von der MPC-Platte.
+**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, 16 Pattern bis 64 Steps, programmiert im 8×8-Raster am Bildschirm oder mit den weißen Tasten eines Keyboards (EDIT), Pattern über eigene Trigger-Noten abgefeuert wie ein Sampler mit Drumloops (auch aus Clip und Arranger), Samples direkt von der MPC-Platte.
 
 **Stand:** Version 2.2.0, 19.12.2026
 
@@ -27,18 +27,20 @@
 - [x] 2.1: Velocity-Regler für den zuletzt eingeschalteten Step, Velocity farbig im Raster (8 Stufen)
 - [x] 2.1: Seite PATTERN mit 4×4-Pattern-Pads (Radio-Gruppe per `patch_skin.py`)
 - [x] 2.2: Samples von den MPC-Laufwerken auf SOUND wählen (Folder/Sample), Laden im Hintergrund, Pfad im Projekt
+- [x] 2.3: Modi Edit/Select/Sound (PLAY entfällt), Trigger-Noten ab Pad Note in jedem Mode, Layout folgt der Länge, Lanes-Fenster mit Lane-Namen, Keyboard schaltet nur ein, Loop-Schalter
 
 ## Nächste Schritte
 
-### 1. Test von 2.1 auf der MPC Live III
+### 1. Test von 2.3 auf der MPC Live III
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
 - [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
-- [ ] Layout/Lane/Page/Pattern/Length wechseln: aktualisiert sich das Raster?
-- [ ] PLAY: Taste feuert Pattern; Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
-- [ ] EDIT mit MPC-Play: Pattern läuft im Takt, Swing, verschiedene Längen
+- [ ] Lanes/Pattern/Length wechseln: aktualisiert sich das Raster samt Lane-Namen?
+- [ ] Trigger-Noten: Pads auf Noten 0–15 legen; feuern sie Pattern? Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
+- [ ] Trigger im Clip/Arranger aufnehmen und abspielen, währenddessen im Mode Edit ein Pattern ändern
+- [ ] Loop On mit MPC-Play: Pattern läuft im Takt, Swing, verschiedene Längen
 - [ ] SOUND: Lane wechseln, Regler zeigen die Werte der Lane
 - [x] Welche Noten schicken die Pads? Kanal 1, Noten je nach MPC-Pad-Einstellung (z.B. N45, N47, N41), kein MPE (19.12.2026)
-- [ ] Keyboard: weiße Tasten schalten Steps (EDIT) und Pattern (PLAY, SELECT), Velocity-Regler folgt
+- [ ] Keyboard: weiße Tasten schalten Steps ein (EDIT), wählen Pattern (SELECT), spielen die Lane (SOUND); Velocity-Regler folgt
 - [ ] PATTERN-Seite: Pads antippen wählt das Pattern, die Auswahl leuchtet
 - [ ] Velocity-Farben im Raster gut zu unterscheiden?
 - [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
@@ -46,7 +48,7 @@
 
 ### 2. Pads
 MPE ist mit 2.1 entfernt. Die Pads senden Noten wie ein Keyboard und tun, was ihre Note tut.
-- [ ] Klären, ob sich Pad und Keyboard auf der MPC unterscheiden lassen (anderer Kanal, andere Spur-Einstellung); dann könnten die Pads unabhängig vom Keyboard z.B. immer Pattern wählen
+- [x] 2.3: Pads und Keyboard werden über Notenbereiche getrennt: Trigger-Noten ab `Pad Note` (Standard 0–15), Keyboard ab `Low Key`. Pad und Keyboard, live und Sequencer lassen sich sonst nicht unterscheiden.
 - Pad-LEDs: Das SDK bietet keine Schnittstelle dafür, und die MPC verwirft MIDI vom Plugin. Nur weiterverfolgen, falls sich doch ein Weg findet.
 
 ### 3. Samples von der MPC-Platte auf dem Gerät prüfen

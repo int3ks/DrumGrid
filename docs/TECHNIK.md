@@ -4,7 +4,7 @@
 
 | Datei | Inhalt |
 |---|---|
-| `plugins/DrumGrid/src/DrumGrid.cpp` | Plugin: Parameter, Pattern, Sequencer, PLAY-Modus, MIDI, Stimmen, Speichern/Laden |
+| `plugins/DrumGrid/src/DrumGrid.cpp` | Plugin: Parameter, Pattern, Sequencer, Trigger-Noten, MIDI, Stimmen, Speichern/Laden |
 | `plugins/DrumGrid/src/DrumKit.h` | Synthese der 16 eingebauten Sounds |
 | `plugins/DrumGrid/src/SampleLoader.h` | Laden eigener WAVs, `samples.txt`, `DrumGrid-Info.txt` |
 | `plugins/DrumGrid/src/SampleBrowser.h` | sucht die WAV-Ordner auf den MPC-Laufwerken (SOUND: Folder/Sample) |
@@ -15,7 +15,7 @@
 | `plugins/DrumGrid/Content/` | Wird 1:1 in den Plugin-Ordner kopiert |
 | `plugins/DrumGrid/README.md` | Bedienungsanleitung, liegt jedem Release-Zip bei |
 | `scripts/build.sh` | Build, Skin-Patch, Tests und Zip mit dem offiziellen SDK |
-| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, SELECT- und PLAY-Modus, Sample-Auswahl (mit Test-Laufwerk), SOUND-Seite, Speichern |
+| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, Modi Edit/Select/Sound, Trigger-Noten, Sample-Auswahl (mit Test-Laufwerk), SOUND-Seite, Speichern |
 | `.github/workflows/build.yml` | CI und Releases |
 
 ## Daten
@@ -30,14 +30,14 @@
 - Pro Lane zehn Klangparameter (`level_N`, `tune_N`, `decay_N`, `drive_N` mit den IDs aus 1.x, neu `pan_N`, `mute_N`, `start_N`, `cutoff_N`, `reso_N`, `velsens_N`), automatisierbar und vom Framework gespeichert.
 - Die SOUND-Seite zeigt sie über zehn Spiegel-Parameter (`snd_level` …) für die Lane `snd_lane`. Ein Spiegel schreibt in den Parameter seiner Lane, ein Lane-Parameter (Automation, Laden) in den Spiegel, wenn seine Lane gezeigt wird. Kopiert wird der normalisierte Wert, und nur wenn er sich unterscheidet; so pendelt nichts hin und her.
 - `pat_length` spiegelt die Länge des gewählten Patterns.
-- Das Framework speichert Parameter über ihre `id`, die Reihenfolge zählt nur für Host-Automation. Neue Parameter trotzdem hinten anhängen. In 2.1 sind die Pad-/MPE-Parameter aus 2.0 entfallen; die Indizes der Parameter dahinter haben sich dadurch verschoben (Automation aus 2.0 auf diesen Parametern zeigt woanders hin). `low_key` und `step_vel` stehen hinter den Zellen.
+- Das Framework speichert Parameter über ihre `id`, die Reihenfolge zählt nur für Host-Automation. Neue Parameter trotzdem hinten anhängen. In 2.1 sind die Pad-/MPE-Parameter aus 2.0 entfallen; die Indizes der Parameter dahinter haben sich dadurch verschoben (Automation aus 2.0 auf diesen Parametern zeigt woanders hin). `low_key` und `step_vel` stehen hinter den Zellen. In 2.3 sind `layout` und `grid_page` entfallen (die Indizes dahinter haben sich wieder verschoben); `mode` hat jetzt Edit/Select/Sound statt Edit/Play/Select, ein gespeichertes Play (normalisiert 0,5) wird zu Select. Neu am Ende: `pad_note`, `loop`, `row_label_1`–`row_label_8`.
 
 ## Sequencer
 
 - Ein Step ist eine 16tel. Swing verlängert die erste 16tel jedes Paares und verkürzt die zweite (0–50 %).
-- **EDIT und SELECT:** Läuft der MPC-Transport, spielt das gewählte Pattern im Takt: Step = absoluter 16tel-Index (aus `ctx.transport.ppqPos`) mod Länge.
-- **PLAY:** Ein `Player` pro Pattern. Der Anschlag setzt seine Zeit auf 0; pro Sample wächst sie um `bpm / (60 · fs)` Viertel, und bei jedem neuen Step-Index spielt der Step. Am Ende: Fire hört auf, Gate wiederholt solange gehalten, Loop wiederholt. Tempo von der MPC, ohne Tempo-Angabe 120 BPM. Mono beendet beim Abfeuern alle anderen Player.
-- Wechsel aus PLAY heraus stoppt alle Player.
+- **Loop** (`loop`, Standard aus): Läuft der MPC-Transport, spielt das gewählte Pattern im Takt: Step = absoluter 16tel-Index (aus `ctx.transport.ppqPos`) mod Länge. Aus, damit Clip und Arranger nur über Trigger-Noten spielen.
+- **Trigger-Noten:** Ein `Player` pro Pattern, in jedem Mode aktiv. Der Anschlag setzt seine Zeit auf 0; pro Sample wächst sie um `bpm / (60 · fs)` Viertel, und bei jedem neuen Step-Index spielt der Step. Am Ende: Fire hört auf, Gate wiederholt solange gehalten, Loop wiederholt. Tempo von der MPC, ohne Tempo-Angabe 120 BPM. Mono beendet beim Abfeuern alle anderen Player.
+- Ein Mode-Wechsel stoppt keine Player.
 
 ## Stimmen
 
@@ -55,10 +55,11 @@ Alle Kanäle gleich; die MPC-Pads senden Noten wie ein Keyboard. `Low Key` = 12 
 
 | Eingang | Wirkung |
 |---|---|
-| weiße Taste k, EDIT | Zelle k (Rasterreihenfolge, `cellTarget()`) umschalten; Einschalten speichert die Anschlagstärke, setzt `Velocity` darauf und spielt den Sound. Ab C1 gibt es 54 weiße Tasten bis Note 127. |
-| weiße Taste k < 16, PLAY | Pattern k + 1 abfeuern; Note-Off beendet es bei Gate |
+| Noten `Pad Note` … `Pad Note + 15` | Pattern 1–16 abfeuern (alle Modi, Vorrang vor allem anderen); Note-Off beendet es bei Gate |
+| jede Note, SOUND | Lane `snd_lane` spielen |
+| weiße Taste k, EDIT | Zelle k (Rasterreihenfolge, `cellTarget()`) **einschalten** (`fetch_or`, nie aus); speichert die Anschlagstärke, auch bei einem schon eingeschalteten Step, setzt `Velocity` darauf und spielt den Sound. Ab C1 gibt es 54 weiße Tasten bis Note 127. |
 | weiße Taste k < 16, SELECT | Pattern k + 1 wählen (`set(kPattern)` im Audio-Thread) |
-| Noten `Low Key − 16` … `Low Key − 1` | Sound 1–16 direkt spielen (alle Modi) |
+| Noten `Low Key − 16` … `Low Key − 1` | Sound 1–16 direkt spielen (EDIT und SELECT) |
 | schwarze Tasten | nichts |
 | All Notes Off / All Sound Off | alle Player und Stimmen stumm |
 
@@ -66,24 +67,26 @@ Alle Kanäle gleich; die MPC-Pads senden Noten wie ein Keyboard. `Low Key` = 12 
 
 **Velocity** (`step_vel`): `lastEdit_` merkt sich Pattern, Lane und Step des zuletzt eingeschalteten Steps (Bildschirm oder Taste). Ein neuer Wert von `step_vel` schreibt die Velocity dieses Steps, solange er an ist. Ein Pattern-Wechsel löscht `lastEdit_`. Bildschirm-Taps schalten mit dem Wert von `step_vel` ein.
 
-Zelle → Lane und Step (Layout mit `L` = 1, 2, 4, 8 Lanes, `Zeilen pro Lane = 8 / L`, `Steps pro Lane = 64 / L`):
+Das Layout folgt aus der Länge des gewählten Patterns: `L` = 1 (33–64 Steps), 2 (17–32), 4 (9–16), 8 (1–8) Lanes; `Zeilen pro Lane = 8 / L`. `Lanes` (`grid_lane`, 1–16) wird auf `1 … 17 − L` begrenzt und ist die oberste Lane.
 
 ```
-block = zeile / (8 / L)              Lane = (Lane-Parameter − 1 + block) mod 16
-step  = Seite · (64 / L) + (zeile mod (8 / L)) · 8 + spalte
+block = zeile / (8 / L)              Lane = oberste Lane − 1 + block
+step  = (zeile mod (8 / L)) · 8 + spalte
 ```
+
+Eine Seitenumschaltung gibt es nicht mehr: Bei `L` Lanes passen genau `64 / L` Steps in eine Lane, mehr als die Länge erlaubt.
 
 Steps ≥ Länge des Patterns sind „hinter dem Ende“ und lassen sich nicht schalten.
 
-Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also nicht ansteuern, und das SDK bietet dafür auch sonst keine Schnittstelle. Ob eine Note vom Pad oder vom Keyboard kommt, sieht das Plugin nicht (beides kommt auf Kanal 1 an, je nach MPC-Einstellung mit beliebigen Noten), und welche Seite die MPC gerade zeigt, auch nicht.
+Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also nicht ansteuern, und das SDK bietet dafür auch sonst keine Schnittstelle. Ob eine Note vom Pad oder vom Keyboard kommt, sieht das Plugin nicht (beides kommt auf Kanal 1 an, je nach MPC-Einstellung mit beliebigen Noten), und welche Seite die MPC gerade zeigt, auch nicht (das SDK hat keinen Handler fürs Anzeigen einer Seite). Live gespielte und vom Sequencer kommende Noten sind ebenfalls nicht zu unterscheiden: Das VST-Flag `kVstMidiEventIsRealtime` reicht das Framework nicht durch, und ob die MPC es setzt, ist unbekannt. Deshalb trennt DrumGrid Trigger und Bearbeitung über Notenbereiche (`Pad Note`).
 
 ## GRID-Seite
 
 - 64 Int-Parameter `cell_1`–`cell_64` („Cell n“, 0–31) zeigen die Zellen: 0 aus (Farbe A), 1 aus (Farbe B), 2 hinter dem Ende, 3–15 ungenutzt (gezeichnet wie 0), 16–23 an in Farbe A und 24–31 an in Farbe B, jeweils + Velocity-Stufe `min(7, (vel − 1) / 16)`. Die Farbe wechselt von Lane-Block zu Lane-Block. Jede Zelle ist ein Bild mit 32 Frames, das seinem Parameter folgt.
 - **Antippen:** Bilder nehmen auf der MPC keine Berührungen an, und der SDK-Generator kann keine anklickbaren Bilder erzeugen. `scripts/patch_skin.py` legt deshalb nach dem Build über jede Zelle einen unsichtbaren Button (`hit_area.png` des Kits, `numButtonsInGroup` 1) mit demselben Parameter. Die MPC lässt so einen Button leuchten, solange der Parameter in der oberen Hälfte steht, und schreibt beim Tippen das andere Ende: 0 auf eine leuchtende Zelle, 31 auf eine dunkle. Das Plugin liest jeden Wert ≥ 16 als „Step an“, < 16 als „Step aus“, und schreibt im nächsten Audio-Block den echten Zustand zurück. Weil der Zustand immer dasselbe sagt wie das Pattern, ändert das Wiederherstellen eines Projekts oder ein Neu-Zeichnen nichts.
 - Zurückgeschrieben wird erst im nächsten Block, nicht sofort: Das SDK ermittelt beim Build die Art jedes Parameters, indem es Werte setzt und die Anzeige liest; bei sofortigem Zurückschreiben hielte es die Zellen für Ein/Aus-Schalter.
-- `Play Row` (0–15) und `Play Col` (0–8) treiben die Lauflicht-Balken. Der Zeilen-Balken hat einen Frame pro Zeile und Layout (1x64: 8, 2x32: 4 Paare, 4x16: 2 Vierergruppen, 8x8: alle). Sie werden im Audio-Thread gesetzt, **ohne** Host-Benachrichtigung; ob die MPC sie trotzdem neu zeichnet, muss sich auf dem Gerät zeigen.
-- Der Streifen rechts vom Raster folgt `Layout` und zeigt die Lane-Blöcke.
+- `Play Row` (0–15) und `Play Col` (0–8) treiben die Lauflicht-Balken. Der Zeilen-Balken hat einen Frame pro Zeile und Layout (1 Lane: 8, 2 Lanes: 4 Paare, 4 Lanes: 2 Vierergruppen, 8 Lanes: alle). Sie werden im Audio-Thread gesetzt, **ohne** Host-Benachrichtigung; ob die MPC sie trotzdem neu zeichnet, muss sich auf dem Gerät zeigen.
+- Links vom Raster zeigen acht Bilder an `row_label_1`–`row_label_8` (0–16, 17 Frames) Nummer und Name der Lane in der ersten Zeile jedes Lane-Blocks; 0 = leer. `refreshGrid()` setzt sie mit den Zellen.
 - `Note In` / `Playing` sind Monitore: ihr Wert ist nur ein Zähler, der Text kommt aus `formatValue()`.
 
 ## PATTERN-Seite

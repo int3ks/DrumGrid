@@ -9,8 +9,9 @@ The GRID page shows the selected pattern as an 8x8 grid in the right half of the
 cell is a picture following its "Cell n" parameter (32 frames, see CellState in DrumGrid.cpp:
 off, beyond the end, and "on" in 8 velocity shades per lane colour). The generator cannot make
 pictures touchable, so scripts/patch_skin.py puts an invisible toggle button over each cell
-after the build. Two thin bars show the playhead, and a strip on the right marks which rows
-belong to which lane (it follows "Layout").
+after the build. Two thin bars show the playhead, and labels on the left name the lane of each
+block of rows (they follow the "Row n" parameters, which the plugin sets from the pattern's length
+and "Lanes").
 
 The PATTERN page shows the 16 patterns as 4x4 pads (pattern 1 top left). The generator has no
 such widget either: art.py writes their pictures and skin_buttons.json, and patch_skin.py adds
@@ -52,10 +53,15 @@ INNER = 4          # gap between the two cells of one pad
 OUTER = 12         # gap between pads
 PAD = 2 * CELL + INNER
 GRID = 4 * PAD + 3 * OUTER            # 532
-GRID_X = AREA_X + 30                  # room on the left for the row playhead
+LABEL_X, LABEL_W = 633, 78           # lane names left of the grid (column 2's Q-Link frame ends at x 631)
+BAR = 12                              # playhead thickness
+ROW_BAR_X = LABEL_X + LABEL_W + 4     # row playhead between the names and the grid
+GRID_X = ROW_BAR_X + BAR + 6          # 733; the grid ends at 1265
 GRID_Y = AREA_Y + 4
-BAR = 12                              # playhead and lane strip thickness
-STRIP_X = GRID_X + GRID + 10          # lane strip right of the grid
+LABEL_TEXT = (0xE8, 0xD8, 0xC8, 255)
+LABEL_NUMBER = (0x9B, 0x8B, 0x7B, 255)
+LANE_NAMES = ("Kick", "Snare", "Clap", "CHat", "OHat", "LTom", "HTom", "Perc",
+              "Rim", "Shaker", "Cowbell", "Crash", "Ride", "Conga", "Bongo", "Clave")
 
 LAYOUT_LANES = (1, 2, 4, 8)           # "Layout" choices 1x64, 2x32, 4x16, 8x8
 CELL_FRAMES = 32                      # CellState range 0..31
@@ -142,31 +148,33 @@ def col_playhead_strip():
     return strip(frames, GRID, BAR)
 
 
-def lane_strip():
-    """4 frames (one per layout): a bar per lane beside its rows, alternating colours A and B."""
-    frames = []
-    for lanes in LAYOUT_LANES:
-        rows_per_lane = 8 // lanes
+def row_label_strip():
+    """17 frames for the "Row n" parameters: 0 empty, k = lane k (number and name, right-aligned)."""
+    frames = [Image.new("RGBA", (LABEL_W, CELL), CLEAR)]
+    for k, name in enumerate(LANE_NAMES, start=1):
+        def paint(d, s, k=k, name=name):
+            right = (LABEL_W - 4) * s
+            for text, size, colour, top in ((str(k), 17, LABEL_NUMBER, 4), (name, 21, LABEL_TEXT, 26)):
+                f = font(size * s, "SemiBold")
+                box = d.textbbox((0, 0), text, font=f)
+                d.text((right - box[2], top * s - box[1]), text, font=f, fill=colour)
+        frames.append(supersampled(LABEL_W, CELL, paint))
+    return strip(frames, LABEL_W, CELL)
 
-        def paint(d, s, lanes=lanes, rows_per_lane=rows_per_lane):
-            for b in range(lanes):
-                top = cell_pos(b * rows_per_lane)
-                bottom = cell_pos((b + 1) * rows_per_lane - 1) + CELL
-                rounded(d, (0, top * s, BAR * s - 1, bottom * s - 1), 5 * s, ON_B if b % 2 else ON_A)
-        frames.append(supersampled(BAR, GRID, paint))
-    return strip(frames, BAR, GRID)
+
+BG_X, BG_Y, BG_W, BG_H = GRID_X - 6, GRID_Y - 6, GRID + 12, GRID + 12
 
 
 def background():
-    """One rounded panel per MPC pad behind its four cells."""
+    """One rounded panel per block of 2 x 2 cells."""
     def paint(d, s):
         for py in range(4):
             for px in range(4):
-                x = GRID_X - AREA_X + px * (PAD + OUTER) - 4
-                y = GRID_Y - AREA_Y + py * (PAD + OUTER) - 4
+                x = GRID_X - BG_X + px * (PAD + OUTER) - 4
+                y = GRID_Y - BG_Y + py * (PAD + OUTER) - 4
                 rounded(d, (x * s, y * s, (x + PAD + 8) * s - 1, (y + PAD + 8) * s - 1), 12 * s,
                         PANEL, PANEL_EDGE, 2 * s)
-    return supersampled(AREA_W, AREA_H, paint)
+    return supersampled(BG_W, BG_H, paint)
 
 
 def font(size, weight="Bold"):
@@ -224,22 +232,23 @@ def by_columns(columns):
 
 
 def grid_page():
-    art = [{"image": "grid_bg.png", "x": AREA_X, "y": AREA_Y, "w": AREA_W, "h": AREA_H}]
+    art = [{"image": "grid_bg.png", "x": BG_X, "y": BG_Y, "w": BG_W, "h": BG_H}]
     for cell in range(64):
         row, col = divmod(cell, 8)
         art.append({
             "image": "cell_beat.png" if col % 4 == 0 else "cell.png",
             "x": GRID_X + cell_pos(col), "y": GRID_Y + cell_pos(row),
             "w": CELL, "h": CELL, "param": f"Cell {cell + 1}", "frames": CELL_FRAMES})
-    art.append({"image": "play_row.png", "x": AREA_X + 6, "y": GRID_Y, "w": BAR, "h": GRID,
+    for row in range(8):
+        art.append({"image": "row_label.png", "x": LABEL_X, "y": GRID_Y + cell_pos(row), "w": LABEL_W, "h": CELL,
+                    "param": f"Row {row + 1}", "frames": 17})
+    art.append({"image": "play_row.png", "x": ROW_BAR_X, "y": GRID_Y, "w": BAR, "h": GRID,
                 "param": "Play Row", "frames": 16})
     art.append({"image": "play_col.png", "x": GRID_X, "y": GRID_Y + GRID + 6, "w": GRID, "h": BAR,
                 "param": "Play Col", "frames": 9})
-    art.append({"image": "lane_strip.png", "x": STRIP_X, "y": GRID_Y, "w": BAR, "h": GRID,
-                "param": "Layout", "frames": 4})
     controls = by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Swing")],
-        [ctl("Velocity", "fader"), ctl("Layout", "switch"), ctl("Top Lane"), ctl("Page")],
+        [ctl("Velocity", "fader"), ctl("Lanes"), ctl("Loop", "switch")],
     ])
     return {"name": "GRID", "controls": controls, "art": art}
 
@@ -249,11 +258,11 @@ def ui():
         [ctl("Lane", overlay="menu"), ctl("Folder"), ctl("Sample"), ctl("Mute", "switch")],
         [ctl("Level", "fader"), ctl("Pan", polarity="bipolar"), ctl("Tune", polarity="bipolar"), ctl("Decay")],
         [ctl("Start"), ctl("Vel Sens"), ctl("Filter"), ctl("Reso")],
-        [ctl("Drive")],
+        [ctl("Mode", "switch"), ctl("Drive")],
     ])}
     pattern = {"name": "PATTERN", "controls": by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Playing")],
-        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch")],
+        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch"), ctl("Pad Note")],
     ])}
     setup = {"name": "SETUP", "controls": by_columns([
         [ctl("Master", "fader"), ctl("Bus Drive"), ctl("Bus Tone")],
@@ -276,7 +285,7 @@ def main():
     cell_strip(True).save(os.path.join(ASSETS, "cell_beat.png"))
     row_playhead_strip().save(os.path.join(ASSETS, "play_row.png"))
     col_playhead_strip().save(os.path.join(ASSETS, "play_col.png"))
-    lane_strip().save(os.path.join(ASSETS, "lane_strip.png"))
+    row_label_strip().save(os.path.join(ASSETS, "row_label.png"))
     background().save(os.path.join(ASSETS, "grid_bg.png"))
     for n in range(1, 17):
         for on in (False, True):
