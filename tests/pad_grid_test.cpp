@@ -467,8 +467,16 @@ void testTriggers(Plugin& p)
     p.silence();
     p.set("Voices", 0.0f);
 
-    // Gate: loops while held, stops on release.
+    // Trigger belongs to each pattern: Gate for pattern 3 leaves pattern 4 on Fire.
+    p.pattern(3);
     p.set("Trigger", 0.5f);
+    p.pattern(4);
+    CHECK(p.text("Trigger") == "Fire", "pattern 4 Trigger shows \"%s\" after setting pattern 3 to Gate", p.text("Trigger").c_str());
+    p.pattern(3);
+    CHECK(p.text("Trigger") == "Gate", "pattern 3 Trigger shows \"%s\", expected Gate", p.text("Trigger").c_str());
+    p.pattern(1);
+
+    // Gate: loops while held, stops on release.
     p.play({{0x90, 16, 100}});
     p.silence(int(6.0 * kStepFrames / kBlock));
     CHECK(p.text("Playing") == "3", "Gate: held pattern stopped (\"%s\")", p.text("Playing").c_str());
@@ -476,14 +484,26 @@ void testTriggers(Plugin& p)
     CHECK(p.text("Playing") == "-", "Gate: pattern still playing after release");
 
     // Loop: loops until the pad is hit again.
+    p.pattern(3);
     p.set("Trigger", 1.0f);
+    p.pattern(1);
     p.play({{0x90, 16, 100}});
     p.play({{0x80, 16, 0}});
     p.silence(int(9.0 * kStepFrames / kBlock));
     CHECK(p.text("Playing") == "3", "Loop: pattern stopped by itself (\"%s\")", p.text("Playing").c_str());
     p.play({{0x90, 16, 100}});
     CHECK(p.text("Playing") == "-", "Loop: second hit did not stop it");
+    // Pattern 4 still runs once (Fire) while pattern 3 loops.
+    p.set("Voices", 1.0f);
+    p.play({{0x90, 16, 100}});
+    p.play({{0x90, 17, 100}});
+    p.silence(int(4.0 * kStepFrames / kBlock));
+    CHECK(p.text("Playing") == "3", "Fire pattern 4 beside Loop pattern 3: Playing \"%s\"", p.text("Playing").c_str());
+    p.play({{0x90, 16, 100}});
+    p.set("Voices", 0.0f);
+    p.pattern(3);
     p.set("Trigger", 0.0f);
+    p.pattern(1);
 
     // B0 (note 35) is pattern 14, the last; C1 is a step key again, notes below C-1 do nothing.
     p.play({{0x90, 35, 100}});
@@ -512,7 +532,10 @@ void testPressure(Plugin& p)
     p.length(16);
     p.lane(1);
     for (int n = 1; n <= 16; ++n) p.tap(n);
+    CHECK(p.text("Pressure") == "Off", "Pressure is not Off by default (\"%s\")", p.text("Pressure").c_str());
+    p.set("Pressure", 1.0f);                       // for pattern 12 only
     p.pattern(1);
+    CHECK(p.text("Pressure") == "Off", "Pressure On for pattern 12 shows on pattern 1");
     p.silence();
     p.play({{0x90, 31, 100}});
     CHECK(p.text("Playing") == "12", "G0: Playing shows \"%s\", expected 12", p.text("Playing").c_str());
@@ -531,16 +554,19 @@ void testPressure(Plugin& p)
     const float chan = peakSteps(p, 2);
     CHECK(chan > soft * 3.0f, "channel aftertouch: %f, soft %f", chan, soft);
     // Pressure Off: aftertouch is shown but leaves the level alone.
+    p.pattern(12);
     p.set("Pressure", 0.0f);
     p.play({{0xA0, 31, 10}});
     peakSteps(p, 1);
     const float off = peakSteps(p, 2);
     CHECK(off > soft * 3.0f, "Pressure Off: aftertouch still changed the level (%f, soft %f)", off, soft);
     p.set("Pressure", 1.0f);
+    p.pattern(1);
     p.play({{0x80, 31, 0}});
     p.silence(int(16.0 * kStepFrames / kBlock));
     p.pattern(12);
     p.clearVisible();
+    p.set("Pressure", 0.0f);
     p.pattern(1);
     p.set("Decay", 1.0f);
     p.silence();
@@ -795,9 +821,13 @@ void testEffects(Plugin& p)
 
 void testState(Plugin& p, const char* path)
 {
-    // Pattern 3 (snare on step 3, length 4) and pattern 4 survive a save and load.
+    // Pattern 3 (snare on step 3, length 4, Trigger Gate, Pressure On) and pattern 4 survive a save and load.
     p.pattern(3);
+    p.set("Trigger", 0.5f);
+    p.set("Pressure", 1.0f);
     std::vector<char> chunk = p.saveState();
+    p.set("Trigger", 0.0f);
+    p.set("Pressure", 0.0f);
     Plugin q(path);
     q.loadState(chunk);
     CHECK(q.text("Pattern") == "3", "loaded Pattern is \"%s\", expected 3", q.text("Pattern").c_str());
@@ -807,6 +837,11 @@ void testState(Plugin& p, const char* path)
     q.pattern(4);
     q.lane(1);
     CHECK(q.getInt("Length", 1, 64) == 2 && onLane(q.cell(1), 0), "loaded pattern 4 wrong");
+    CHECK(q.text("Trigger") == "Fire" && q.text("Pressure") == "Off", "loaded pattern 4: Trigger \"%s\", Pressure \"%s\"",
+          q.text("Trigger").c_str(), q.text("Pressure").c_str());
+    q.pattern(3);
+    CHECK(q.text("Trigger") == "Gate" && q.text("Pressure") == "On", "loaded pattern 3: Trigger \"%s\", Pressure \"%s\"",
+          q.text("Trigger").c_str(), q.text("Pressure").c_str());
     p.pattern(1);
 }
 } // namespace

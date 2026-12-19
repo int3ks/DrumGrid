@@ -31,10 +31,11 @@
 - [x] 2.4: Trigger auf 16 weißen Tasten (MPC-Pads: Notes, C Major, Start on root note), PATTERN-Pads wie die MPC angeordnet, Clear mit Bestätigung, feste Lane-Farben (Color), Samples nur noch aus Content (kein Laufwerks-Browser, kein Auto-Abspielen)
 - [x] 2.5: Feste Tasten: C-1 … B0 feuern Pattern 1–14, ab C1 Edit (Steps) oder Sound (16 Sounds); Select, Pad Note, Low Key entfallen; Top Lane (eine Lane pro Schritt), Button Clear Lane
 - [x] 2.6: Reverb und Delay (Send pro Lane, Einstellungen auf SETUP), Clear Lane trifft die zuletzt geänderte Lane, Sound-Mode setzt Top Lane, PATTERN in Lese-Reihenfolge, Seite HILFE, Aftertouch auf gehaltenen Trigger-Tasten (Pressure)
+- [x] 2.7: Trigger und Pressure pro Pattern gespeichert (Keyboard und Pads senden nur Kanal-Aftertouch)
 
 ## Nächste Schritte
 
-### 1. Test von 2.6 auf der MPC Live III
+### 1. Test von 2.7 auf der MPC Live III
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
 - [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
 - [ ] Top Lane/Pattern/Length wechseln: aktualisiert sich das Raster samt Lane-Namen?

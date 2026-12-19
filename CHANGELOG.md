@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0
+
+- **Trigger pro Pattern:** Fire, Gate oder Loop wird jetzt für jedes Pattern einzeln gespeichert, z.B. Strophe auf Loop und Fill-in auf Fire. Der Regler zeigt und ändert den Trigger des gewählten Patterns.
+- **Pressure pro Pattern:** Aftertouch wirkt nur noch auf Pattern, bei denen **Pressure** an ist (Standard aus). So kann der Grundbeat den Druck überhören, während ein Hihat-Pattern darauf reagiert. Das ist nötig, weil Keyboard und Pads einen Druckwert für alle Tasten senden.
+- Projekte aus 2.6: Alle Pattern bekommen den gespeicherten Trigger, Pressure ist überall aus.
+
 ## 2.6.0
 
 - **Reverb und Delay:** Auf SOUND hat jede Lane die neuen Regler **Reverb** und **Delay** (Anteil, Standard 0 %). Auf SETUP stellst du den Hall (**Rev Size**, **Rev Tone**) und das Echo (**Dly Time** im Tempo der MPC, 1/32 bis 1/2, **Dly Feedback**) ein.

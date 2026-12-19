@@ -6,14 +6,14 @@ Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut
 - 14 Pattern mit je eigener Länge (1–64 Steps), Velocity pro Step und Swing, im Tempo der MPC
 - **EDIT:** 8×8-Raster auf dem Touchscreen (antippbar, Velocity farbig) und auf den weißen Tasten eines Keyboards ab C1; je nach Länge 1, 2, 4 oder 8 Lanes, **Top Lane** wählt die erste; **Clear Lane** löscht sie
 - Reverb und Delay als Send pro Lane, Seite HILFE mit Kurzanleitung
-- **Trigger-Noten** (14 weiße Tasten C-1 bis B0, passend zu den MPC-Pads in C-Dur) feuern Pattern 1–14 ab (Fire, Gate, Loop), wie Drumloops auf einem Sampler-Pad, in jedem Mode, auch aus Clip und Arranger; Seite PATTERN mit 14 Pattern-Pads
+- **Trigger-Noten** (14 weiße Tasten C-1 bis B0, passend zu den MPC-Pads in C-Dur) feuern Pattern 1–14 ab (Fire, Gate, Loop und Aftertouch je Pattern), wie Drumloops auf einem Sampler-Pad, in jedem Mode, auch aus Clip und Arranger; Seite PATTERN mit 14 Pattern-Pads
 - Seite SOUND: Level, Pan, Mute, Tune, Decay, Start, Vel Sens, Filter, Reso und Drive der gewählten Lane; Bus Drive und Bus Tone auf der Summe
 
 **Bedienung und Installation:** [plugins/DrumGrid/README.md](plugins/DrumGrid/README.md). Diese Anleitung liegt auch jedem Release-Zip bei.
 
 ## Stand
 
-Version 2.6.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 2.7.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 

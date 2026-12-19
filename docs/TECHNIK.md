@@ -66,7 +66,7 @@ Alle Kanäle gleich; die MPC-Pads senden Noten wie ein Keyboard (MPC-Notennamen:
 | weiße Taste k < 14 ab C-1 (Noten 12 … 35) | Pattern k + 1 abfeuern (alle Modi); Note-Off beendet es bei Gate. Das passt zu MPC-Pads im Modus Notes, C Major, Start on root note (Pad n = n-te weiße Taste). |
 | weiße Taste k < 16 ab C1, SOUND | Sound k + 1 spielen, `snd_lane` auf k setzen (die SOUND-Seite folgt) |
 | weiße Taste k, EDIT | Zelle k (Rasterreihenfolge, `cellTarget()`) **einschalten** (`fetch_or`, nie aus); speichert die Anschlagstärke, auch bei einem schon eingeschalteten Step, setzt `Velocity` darauf und spielt den Sound. Ab C1 gibt es 54 weiße Tasten bis Note 127. Das gewählte Pattern ändert keine Taste, nur der Bildschirm. |
-| Poly-Aftertouch (`0xA0`) auf eine gehaltene Trigger-Taste | `Player::pressure` = Wert / 127; mit `Pressure` On spielen die folgenden Steps mit 0,1 + 0,9 · pressure statt mit dem Anschlag (`playerGain()`) |
+| Poly-Aftertouch (`0xA0`) auf eine gehaltene Trigger-Taste | `Player::pressure` = Wert / 127; in Pattern mit `pressures_[p]` = 1 spielen die folgenden Steps mit 0,1 + 0,9 · pressure statt mit dem Anschlag (`playerGain()`) |
 | Kanal-Aftertouch (`0xD0`) | dasselbe für alle gehaltenen Trigger-Tasten |
 | schwarze Tasten, Noten unter C-1 | nichts |
 | All Notes Off / All Sound Off | alle Player und Stimmen stumm |
@@ -95,6 +95,7 @@ Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also
 - Zurückgeschrieben wird erst im nächsten Block, nicht sofort: Das SDK ermittelt beim Build die Art jedes Parameters, indem es Werte setzt und die Anzeige liest; bei sofortigem Zurückschreiben hielte es die Zellen für Ein/Aus-Schalter.
 - `Play Row` (0–15) und `Play Col` (0–8) treiben die Lauflicht-Balken. Der Zeilen-Balken hat einen Frame pro Zeile und Layout (1 Lane: 8, 2 Lanes: 4 Paare, 4 Lanes: 2 Vierergruppen, 8 Lanes: alle). Sie werden im Audio-Thread gesetzt, **ohne** Host-Benachrichtigung; ob die MPC sie trotzdem neu zeichnet, muss sich auf dem Gerät zeigen.
 - Links vom Raster zeigen acht Bilder an `row_label_1`–`row_label_8` (0–128, 129 Frames) Nummer und Name der Lane in der ersten Zeile jedes Lane-Blocks, den Namen in der Lane-Farbe: 1 + Lane · 8 + Farbe; 0 = leer. `refreshGrid()` setzt sie mit den Zellen; eine Farbänderung setzt `gridDirty_`.
+- **Pro Pattern:** Länge (`lengths_`), Trigger (`triggers_`) und Pressure (`pressures_`). Die Regler `Length`, `Trigger` und `Pressure` sind Spiegel des gewählten Patterns: Ein Wert vom Regler geht in das gewählte Pattern, ein Pattern-Wechsel schreibt die Werte zurück (`syncPatternMirrors()`).
 - **Clear Lane** (`clear`, Bool): Der Button ist im Skin momentan (`patch_skin.py` setzt den Handle auf `ResetOnGestureEnd/Parameter N`). `parameterChanged()` setzt bei Wert ≥ 0,5 `clearRequest_`; `process()` löscht dann im gewählten Pattern Bits und Velocities der Lane `clearTarget_` (`clearLane()`) und setzt den Parameter selbst auf aus, falls die MPC das nicht tut. `clearTarget_` ist die Lane der letzten Rasteränderung (Tap ein/aus, Taste in Edit); ein Wechsel von Pattern oder Top Lane und ein Sound im Mode Sound setzen es auf −1, dann gilt die Top Lane.
 - **Sound-Mode:** Eine Taste ab C1 setzt `snd_lane` und `grid_lane` auf ihre Lane (nur wenn anders).
 - `Note In` / `Playing` sind Monitore: ihr Wert ist nur ein Zähler, der Text kommt aus `formatValue()`.
@@ -116,8 +117,8 @@ Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also
 
 ## Speicherformat
 
-Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGrids Zusatzblock: Magic `DRGD`, Version 3, 16 Längen (je 1 Byte), 16 × 16 `uint64_t` Bits, 16 × 16 × 64 Velocity-Bytes, dann pro Lane der Sample-Pfad (`uint16_t` Länge + Bytes, leer = Intern, sonst relativ zu Content oder absolut). Version 2 (ohne Pfade, alle Lanes Intern) und Version 1 (DrumGrid 1.x: 16 `uint64_t`, 16 × 64 Velocities) wird als Pattern 1 geladen.
+Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGrids Zusatzblock: Magic `DRGD`, Version 4, 16 Längen (je 1 Byte), 16 × 16 `uint64_t` Bits, 16 × 16 × 64 Velocity-Bytes, dann pro Lane der Sample-Pfad (`uint16_t` Länge + Bytes, leer = Intern, sonst relativ zu Content oder absolut), dann 16 Trigger-Bytes (0 Fire, 1 Gate, 2 Loop) und 16 Pressure-Bytes (0/1) pro Pattern. Version 3 (ohne die letzten beiden): alle Pattern bekommen den wiederhergestellten Trigger-Regler (`stagedTriggers_` = −1, aufgelöst in `reset()`), Pressure aus. Version 2 (ohne Pfade, alle Lanes Intern) und Version 1 (DrumGrid 1.x: 16 `uint64_t`, 16 × 64 Velocities) wird als Pattern 1 geladen.
 
 ## Versionsnummer
 
-`plugin.json` (`2.6.0`) und `info.version` in `DrumGrid.cpp` (`2600` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.6.0`. `scripts/build.sh` prüft das.
+`plugin.json` (`2.7.0`) und `info.version` in `DrumGrid.cpp` (`2700` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.7.0`. `scripts/build.sh` prüft das.

@@ -96,7 +96,7 @@ Die weißen Tasten **C-1 bis B0** feuern Pattern 1–14 ab: C-1 = 1, D-1 = 2, E-
 
 Wichtig: DrumGrid kann nicht unterscheiden, ob eine Note live gespielt oder vom Sequencer der MPC kommt. Getrennt wird nur über die Tonhöhe. Noten ab C1 sollten deshalb nicht in einem Clip landen, sonst schalten sie beim Abspielen Steps ein.
 
-Wie ein Pattern läuft, bestimmt **Trigger**:
+Wie ein Pattern läuft, bestimmt **Trigger**. Jedes Pattern hat seinen eigenen Trigger: Wähle das Pattern (PATTERN-Seite oder Regler **Pattern**) und stelle ihn ein, z.B. Strophe auf Loop, Fill-in auf Fire.
 
 | Trigger | Verhalten |
 |---|---|
@@ -108,7 +108,7 @@ Wie ein Pattern läuft, bestimmt **Trigger**:
 
 **Play Vel:** **On** macht die Pattern so laut, wie du anschlägst; **Off** (Standard) spielt sie immer mit den gespeicherten Step-Velocities.
 
-**Pressure** (Standard **On**): Drückst du eine gehaltene Trigger-Taste fester oder leichter (Aftertouch), spielt das Pattern ab dem nächsten Step lauter oder leiser, z.B. für ein Hihat-Pattern, das du mit dem Druck formst. Leichter Druck bleibt hörbar (10 %), voller Druck spielt die gespeicherten Velocities. Bis der erste Aftertouch ankommt, gilt der Anschlag (Play Vel). Kanal-Aftertouch (ein Wert für die ganze Tastatur) wirkt auf alle gehaltenen Trigger-Tasten. Ob dein Keyboard oder die MPC-Pads Aftertouch an das Plugin schicken, zeigt **Note In** (`G0 Press 64`, bei Kanal-Aftertouch `Press 64 (all)`).
+**Pressure** (Standard **Off**, für jedes Pattern einzeln): Ist es für ein Pattern an und drückst du seine gehaltene Trigger-Taste fester oder leichter (Aftertouch), spielt es ab dem nächsten Step lauter oder leiser, z.B. ein Hihat-Pattern, das du mit dem Druck formst. Pattern mit Pressure Off (etwa der Grundbeat) überhören den Druck. Das ist wichtig, weil viele Keyboards und die MPC-Pads nur einen Druckwert für alle Tasten senden (Kanal-Aftertouch). Leichter Druck bleibt hörbar (10 %), voller Druck spielt die gespeicherten Velocities. Bis der erste Aftertouch ankommt, gilt der Anschlag (Play Vel). Kanal-Aftertouch (ein Wert für die ganze Tastatur) wirkt auf alle gehaltenen Trigger-Tasten. Ob dein Keyboard oder die MPC-Pads Aftertouch an das Plugin schicken, zeigt **Note In** (`G0 Press 64`, bei Kanal-Aftertouch `Press 64 (all)`).
 
 Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song über C-1, D-1 und E-1 und nimmst ihn im Arranger auf.
 
@@ -199,6 +199,10 @@ Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können ü
 
 **`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht.
 
+
+## Projekte aus Version 2.6
+
+**Trigger** und **Pressure** gehören jetzt zu jedem Pattern. Ein Projekt aus 2.6 gibt allen Pattern den Trigger, der gespeichert war, und schaltet Pressure überall aus.
 
 ## Projekte aus Version 2.5
 

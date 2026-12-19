@@ -82,7 +82,8 @@ constexpr int kDefaultLength = 16;
 constexpr uint32_t kStateMagic = 0x44475244u; // "DRGD"
 constexpr uint32_t kStateVersion1 = 1u;       // 1.x: one pattern (16 lanes x 64 steps)
 constexpr uint32_t kStateVersion2 = 2u;       // 2.0: 16 patterns with lengths
-constexpr uint32_t kStateVersion = 3u;        // 2.2: + the sample file of each lane
+constexpr uint32_t kStateVersion3 = 3u;       // 2.2: + the sample file of each lane
+constexpr uint32_t kStateVersion = 4u;        // 2.7: + Trigger and Pressure of each pattern
 
 constexpr int kLoadDebounceMs = 120;          // a Sample choice loads once the knob rests this long
 constexpr int kRetireSlots = 4;
@@ -127,7 +128,7 @@ enum ParamIndex
     kLength,                              // length of the selected pattern (mirror)
     kSwing,
     kGridLane,                            // lane in the grid's first row, 0..15 ("Top Lane")
-    kTrigger,
+    kTrigger,                             // Trigger of the selected pattern (mirror)
     kVoices,
     kSoundLane,                           // lane shown on the SOUND page
     kLaneParams0,                         // kSoundParamsFront blocks of 16 lanes
@@ -151,7 +152,7 @@ enum ParamIndex
     kDlyFeedback,
     kLaneParams2,                         // blocks of 16 lanes for the SoundParams from kSpReverb on
     kSnd2 = kLaneParams2 + (kNumSoundParams - kSoundParamsFront) * kLanes,   // their SOUND page mirrors
-    kPressure = kSnd2 + (kNumSoundParams - kSoundParamsFront),            // aftertouch sets a held pattern's level
+    kPressure = kSnd2 + (kNumSoundParams - kSoundParamsFront),            // Pressure of the selected pattern (mirror)
     kNumParams
 };
 
@@ -413,11 +414,13 @@ public:
                 addParam(soundParam(sp, lane));
         for (int sp = kSoundParamsFront; sp < kNumSoundParams; ++sp)
             addParam(soundParam(sp, -1));
-        addParam(mpc::choiceParam("pressure", "Pressure", {"Off", "On"}, 1));
+        addParam(mpc::choiceParam("pressure", "Pressure", {"Off", "On"}, 0));
 
         for (int p = 0; p < kPatternSlots; ++p)
         {
             lengths_[p].store(kDefaultLength, std::memory_order_relaxed);
+            triggers_[p].store(kTrigFire, std::memory_order_relaxed);
+            pressures_[p].store(0, std::memory_order_relaxed);
             for (int lane = 0; lane < kLanes; ++lane)
             {
                 bits_[p][lane].store(0, std::memory_order_relaxed);
@@ -487,6 +490,10 @@ public:
             for (int p = 0; p < kPatternSlots; ++p)
             {
                 lengths_[p].store(stagedLengths_[p], std::memory_order_relaxed);
+                // Projects before 2.7 had one Trigger for all patterns: the restored control's value.
+                const int trig = stagedTriggers_[p] < 0 ? mpc::clamp(getInt(kTrigger), 0, 2) : stagedTriggers_[p];
+                triggers_[p].store(static_cast<uint8_t>(trig), std::memory_order_relaxed);
+                pressures_[p].store(stagedPressures_[p], std::memory_order_relaxed);
                 for (int lane = 0; lane < kLanes; ++lane)
                 {
                     bits_[p][lane].store(stagedBits_[p][lane], std::memory_order_relaxed);
@@ -565,7 +572,6 @@ public:
         const double bpm = (ctx.transport.tempoValid && ctx.transport.bpm > 1.0) ? ctx.transport.bpm : kFallbackBpm;
         const double quartersPerFrame = bpm / (60.0 * sampleRate_);
         const double ppqPerFrame = ctx.transport.bpm / (60.0 * sampleRate_);
-        const int trigger = getInt(kTrigger);
 
         int midiIndex = 0;
         for (int frame = 0; frame < ctx.numFrames; ++frame)
@@ -593,7 +599,7 @@ public:
                     editStep_ = -1;
                 }
             }
-            runPlayers(swing, quartersPerFrame, trigger);   // patterns fired from the trigger notes
+            runPlayers(swing, quartersPerFrame);   // patterns fired from the trigger notes
 
             masterGain_ += 0.0015f * (targetMaster - masterGain_);
             float left = 0.0f, right = 0.0f, revIn = 0.0f, dlyL = 0.0f, dlyR = 0.0f;
@@ -668,7 +674,7 @@ public:
         updatePlayingMonitor();
         updatePlayhead(selected);
 
-        if (lengthDirty_.exchange(false, std::memory_order_relaxed)) syncLengthMirror();
+        if (lengthDirty_.exchange(false, std::memory_order_relaxed)) syncPatternMirrors();
         if (gridDirty_.exchange(false, std::memory_order_relaxed)) refreshGrid();
         else if (monitorDirty_.exchange(false, std::memory_order_relaxed)) requestDisplayUpdate();
     }
@@ -696,8 +702,19 @@ public:
         {
             lastEdit_.store(-1, std::memory_order_relaxed);   // "Velocity" no longer edits a step of the old pattern
             clearTarget_.store(-1, std::memory_order_relaxed);
-            syncLengthMirror();
+            syncPatternMirrors();
             refreshGrid();
+            return;
+        }
+        if (index == kTrigger)
+        {
+            triggers_[selectedPattern()].store(static_cast<uint8_t>(mpc::clamp(static_cast<int>(std::lround(plainValue)), 0, 2)),
+                                               std::memory_order_relaxed);
+            return;
+        }
+        if (index == kPressure)
+        {
+            pressures_[selectedPattern()].store(plainValue >= 0.5f ? 1 : 0, std::memory_order_relaxed);
             return;
         }
         if (index == kLength)
@@ -838,6 +855,17 @@ public:
             appendBytes(out, &len, sizeof(len));
             appendBytes(out, path.data(), len);
         }
+        // Version 4: Trigger and Pressure of each pattern.
+        for (int p = 0; p < kPatternSlots; ++p)
+        {
+            const uint8_t t = triggers_[p].load(std::memory_order_relaxed);
+            appendBytes(out, &t, 1);
+        }
+        for (int p = 0; p < kPatternSlots; ++p)
+        {
+            const uint8_t pr = pressures_[p].load(std::memory_order_relaxed);
+            appendBytes(out, &pr, 1);
+        }
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
@@ -856,6 +884,8 @@ public:
         for (int p = 0; p < kPatternSlots; ++p)
         {
             stagedLengths_[p] = kDefaultLength;
+            stagedTriggers_[p] = -1;               // older projects: the restored Trigger control
+            stagedPressures_[p] = 0;
             for (int lane = 0; lane < kLanes; ++lane)
             {
                 stagedBits_[p][lane] = 0;
@@ -878,7 +908,7 @@ public:
                     stagedVel_[0][lane][step] = clampVel(data[offset++]);
             stagedLengths_[0] = (used >> 32) != 0 ? 64 : ((used >> 16) != 0 ? 32 : 16);
         }
-        else if ((version == kStateVersion2 && size == sizeV2) || (version == kStateVersion && size >= sizeV2))
+        else if ((version == kStateVersion2 && size == sizeV2) || (version >= kStateVersion3 && size >= sizeV2))
         {
             for (int p = 0; p < kPatternSlots; ++p)
                 stagedLengths_[p] = static_cast<uint8_t>(mpc::clamp(static_cast<int>(data[offset++]), 1, kSteps));
@@ -899,7 +929,7 @@ public:
         }
         // The lanes' samples: from version 3 on saved by path; older projects use Intern.
         std::string paths[kLanes];
-        if (version == kStateVersion)
+        if (version >= kStateVersion3)
         {
             for (int lane = 0; lane < kLanes && offset + 2 <= size; ++lane)
             {
@@ -910,6 +940,11 @@ public:
                 paths[lane].assign(reinterpret_cast<const char*>(data + offset), len);
                 offset += len;
             }
+        }
+        if (version >= kStateVersion && offset + 2 * kPatternSlots <= size)
+        {
+            for (int p = 0; p < kPatternSlots; ++p) stagedTriggers_[p] = mpc::clamp(static_cast<int>(data[offset++]), 0, 2);
+            for (int p = 0; p < kPatternSlots; ++p) stagedPressures_[p] = data[offset++] != 0 ? 1 : 0;
         }
         {
             std::lock_guard<std::mutex> lock(sourceMutex_);
@@ -930,7 +965,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 2600;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
+        info.version = 2700;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -1088,12 +1123,19 @@ private:
         requestDisplayUpdate();
     }
 
-    // Show the selected pattern's length in the Length control.
-    void syncLengthMirror()
+    // Show the selected pattern's length, Trigger and Pressure in their controls.
+    void syncPatternMirrors()
     {
-        const float len = static_cast<float>(patternLength(selectedPattern()));
+        const int p = selectedPattern();
+        const float len = static_cast<float>(patternLength(p));
         if (get(kLength) != len) set(kLength, len);
+        const float trig = static_cast<float>(patternTrigger(p));
+        if (get(kTrigger) != trig) set(kTrigger, trig);
+        const float pr = static_cast<float>(pressures_[p].load(std::memory_order_relaxed));
+        if (get(kPressure) != pr) set(kPressure, pr);
     }
+
+    int patternTrigger(int p) const { return mpc::clamp(static_cast<int>(triggers_[p].load(std::memory_order_relaxed)), 0, 2); }
 
     void playStep(int p, int step, float gain)
     {
@@ -1426,8 +1468,7 @@ private:
     void firePattern(int p, int note, int velocity)
     {
         Player& pl = players_[p];
-        const int trigger = getInt(kTrigger);
-        if (trigger == kTrigLoop && pl.active)
+        if (patternTrigger(p) == kTrigLoop && pl.active)
         {
             pl.active = false;                     // Loop: a second hit stops it
             return;
@@ -1445,7 +1486,7 @@ private:
     }
 
     // Aftertouch on a held trigger key (poly: that key, note >= 0; channel: every held key).
-    // With "Pressure" On it sets the level of the steps that follow; Note In shows it either way.
+    // In patterns with "Pressure" On it sets the level of the steps that follow; Note In shows it either way.
     void handlePressure(int note, int value)
     {
         for (auto& pl : players_)
@@ -1457,32 +1498,33 @@ private:
         monitorDirty_.store(true, std::memory_order_relaxed);
     }
 
-    // Level of a player's next step: its pressure once aftertouch arrived (and "Pressure" is On),
-    // else its hit's level. Light pressure stays audible.
-    float playerGain(const Player& pl, bool pressureOn) const
+    // Level of pattern p's next step: its pressure once aftertouch arrived (if the pattern's
+    // "Pressure" is On), else its hit's level. Light pressure stays audible.
+    float playerGain(int p) const
     {
-        if (pressureOn && pl.pressure >= 0.0f) return 0.1f + 0.9f * pl.pressure;
+        const Player& pl = players_[p];
+        if (pressures_[p].load(std::memory_order_relaxed) != 0 && pl.pressure >= 0.0f) return 0.1f + 0.9f * pl.pressure;
         return pl.gain;
     }
 
     void releasePattern(int note)
     {
-        const bool gate = getInt(kTrigger) == kTrigGate;
-        for (auto& pl : players_)
+        for (int p = 0; p < kPatternSlots; ++p)
         {
+            Player& pl = players_[p];
             if (!pl.active || pl.note != note) continue;
             pl.held = false;
-            if (gate) pl.active = false;
+            if (patternTrigger(p) == kTrigGate) pl.active = false;
         }
     }
 
-    void runPlayers(float swing, double quartersPerFrame, int trigger)
+    void runPlayers(float swing, double quartersPerFrame)
     {
-        const bool pressureOn = getInt(kPressure) != 0;
         for (int p = 0; p < kPatternSlots; ++p)
         {
             Player& pl = players_[p];
             if (!pl.active) continue;
+            const int trigger = patternTrigger(p);
             int64_t step = stepAtQuarters(pl.quarters, swing);
             if (step != pl.lastStep)
             {
@@ -1496,7 +1538,7 @@ private:
                     step = stepAtQuarters(pl.quarters, swing);
                 }
                 pl.lastStep = step;
-                if (step >= 0 && step < len) playStep(p, static_cast<int>(step), playerGain(pl, pressureOn));
+                if (step >= 0 && step < len) playStep(p, static_cast<int>(step), playerGain(p));
             }
             pl.quarters += quartersPerFrame;
         }
@@ -1621,10 +1663,14 @@ private:
     std::atomic<uint64_t> bits_[kPatternSlots][kLanes];
     std::atomic<uint8_t> vel_[kPatternSlots][kLanes][kSteps];
     std::atomic<uint8_t> lengths_[kPatternSlots];
+    std::atomic<uint8_t> triggers_[kPatternSlots];    // Fire / Gate / Loop per pattern
+    std::atomic<uint8_t> pressures_[kPatternSlots];   // aftertouch sets the level: 0 off, 1 on
 
     uint64_t stagedBits_[kPatternSlots][kLanes] = {};
     uint8_t stagedVel_[kPatternSlots][kLanes][kSteps] = {};
     uint8_t stagedLengths_[kPatternSlots] = {};
+    int stagedTriggers_[kPatternSlots] = {};
+    uint8_t stagedPressures_[kPatternSlots] = {};
     std::atomic<bool> stagedStateReady_{false};
 
     std::atomic<bool> refreshing_{false};
