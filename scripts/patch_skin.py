@@ -11,7 +11,9 @@ end: 0 on a lit cell (step off), the maximum on a dark one (step on). See CellSt
 src/DrumGrid.cpp.
 
 It also adds the buttons listed in skin_buttons.json (written by art.py) to the page they name:
-the 16 PATTERN pads, a radio group bound to "Pattern". A radio group needs replacementStrings for
+the 14 PATTERN pads, a radio group bound to "Pattern", and the momentary "Clear Lane" button on
+GRID (its handle is wrapped in ResetOnGestureEnd/, so it returns to 0 when the finger lifts; the
+generator only makes toggles). A radio group needs replacementStrings for
 its parameter (one text per button). The generator writes them only for parameters the SDK tools
 take for choices, and they take "Pattern" (choices "1".."16") for a number, so skin_buttons.json
 lists them under "strings" and they are added here. params.json (from the build) turns a
@@ -65,7 +67,7 @@ def obj(*pairs):
     return Pairs(pairs)
 
 
-def tap_button(name, handle, bounds, on_image=HIT_IMAGE, off_image=HIT_IMAGE, button_id=1, group=1):
+def tap_button(name, handle, bounds, on_image=HIT_IMAGE, off_image=HIT_IMAGE, button_id=1, group=1, focus="No"):
     """A button bound to one parameter, the shape gen_ui.py uses for its own buttons. With the
     defaults: an invisible toggle (the kit's transparent hit area)."""
     data = obj(("version", 2), ("onImage", on_image), ("offImage", off_image), ("buttonId", button_id),
@@ -74,7 +76,7 @@ def tap_button(name, handle, bounds, on_image=HIT_IMAGE, off_image=HIT_IMAGE, bu
         ("version", 2),
         ("componentData", obj(("version", 1), ("name", name), ("type", "Button"), ("data", data))),
         ("handle remapping", obj(("version", 1), ("map", [obj(("key", "Data"), ("value", handle))]))),
-        ("bounds", obj(("version", 1), ("acceptsHWFocus", "No"), ("showWhenDataModelInvalid", "Show"),
+        ("bounds", obj(("version", 1), ("acceptsHWFocus", focus), ("showWhenDataModelInvalid", "Show"),
                        ("whenVisible", "Always"), ("boundsType", "Absolute"), ("bounds", bounds))))
 
 
@@ -103,12 +105,11 @@ def patch_children(children):
 
 
 def add_buttons(tui, spec, params, skin_dir):
-    """Add the buttons of skin_buttons.json to their page. Returns the count, or an error text."""
-    tab = next((t for t in tui.get("pageData").get("tabs") if t.get("tabName") == spec["tab"]), None)
-    if tab is None:
-        return "no page named %s" % spec["tab"]
-    children = tab.get("componentDefinition").get("componentsData")
-    existing = {e.get("componentData").get("name") for e in children if isinstance(e, Pairs)}
+    """Add the buttons of skin_buttons.json to their page (a button's "tab", else the file's).
+    Returns the count, or an error text."""
+    def page(name):
+        tab = next((t for t in tui.get("pageData").get("tabs") if t.get("tabName") == name), None)
+        return None if tab is None else tab.get("componentDefinition").get("componentsData")
     index = {p["name"]: p["index"] for p in params["params"]}
     added = 0
     strings = tui.get("pageData").get("replacementStrings")
@@ -120,6 +121,10 @@ def add_buttons(tui, spec, params, skin_dir):
         if key not in have:
             strings.append(obj(("key", key), ("value", list(texts))))
     for b in spec["buttons"]:
+        children = page(b.get("tab", spec["tab"]))
+        if children is None:
+            return "no page named %s" % b.get("tab", spec["tab"])
+        existing = {e.get("componentData").get("name") for e in children if isinstance(e, Pairs)}
         if b["param"] not in index:
             return "no parameter named %s" % b["param"]
         for image in (b["onImage"], b["offImage"]):
@@ -127,8 +132,11 @@ def add_buttons(tui, spec, params, skin_dir):
                 return "%s is missing" % image
         if b["name"] in existing:
             continue
-        children.append(tap_button(b["name"], "Parameter %d" % index[b["param"]], b["bounds"],
-                                   b["onImage"], b["offImage"], b["buttonId"], b["numButtonsInGroup"]))
+        handle = "Parameter %d" % index[b["param"]]
+        if b.get("momentary"):
+            handle = "ResetOnGestureEnd/" + handle
+        children.append(tap_button(b["name"], handle, b["bounds"], b["onImage"], b["offImage"],
+                                   b["buttonId"], b["numButtonsInGroup"], "Yes" if b.get("momentary") else "No"))
         added += 1
     return added
 
@@ -160,8 +168,7 @@ def main(argv):
         return 1
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(dump(tui) + "\n")
-    print("patch_skin: %d tap buttons added over the grid cells, %d buttons on the %s page"
-          % (total, buttons, spec["tab"]))
+    print("patch_skin: %d tap buttons added over the grid cells, %d more buttons" % (total, buttons))
     return 0
 
 

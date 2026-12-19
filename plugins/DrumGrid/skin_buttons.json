@@ -7,7 +7,7 @@
       "onImage": "pat_01_on.png",
       "offImage": "pat_01_off.png",
       "buttonId": 0,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "733 457 124 124"
     },
     {
@@ -16,7 +16,7 @@
       "onImage": "pat_02_on.png",
       "offImage": "pat_02_off.png",
       "buttonId": 1,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "869 457 124 124"
     },
     {
@@ -25,7 +25,7 @@
       "onImage": "pat_03_on.png",
       "offImage": "pat_03_off.png",
       "buttonId": 2,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "1005 457 124 124"
     },
     {
@@ -34,7 +34,7 @@
       "onImage": "pat_04_on.png",
       "offImage": "pat_04_off.png",
       "buttonId": 3,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "1141 457 124 124"
     },
     {
@@ -43,7 +43,7 @@
       "onImage": "pat_05_on.png",
       "offImage": "pat_05_off.png",
       "buttonId": 4,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "733 321 124 124"
     },
     {
@@ -52,7 +52,7 @@
       "onImage": "pat_06_on.png",
       "offImage": "pat_06_off.png",
       "buttonId": 5,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "869 321 124 124"
     },
     {
@@ -61,7 +61,7 @@
       "onImage": "pat_07_on.png",
       "offImage": "pat_07_off.png",
       "buttonId": 6,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "1005 321 124 124"
     },
     {
@@ -70,7 +70,7 @@
       "onImage": "pat_08_on.png",
       "offImage": "pat_08_off.png",
       "buttonId": 7,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "1141 321 124 124"
     },
     {
@@ -79,7 +79,7 @@
       "onImage": "pat_09_on.png",
       "offImage": "pat_09_off.png",
       "buttonId": 8,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "733 185 124 124"
     },
     {
@@ -88,7 +88,7 @@
       "onImage": "pat_10_on.png",
       "offImage": "pat_10_off.png",
       "buttonId": 9,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "869 185 124 124"
     },
     {
@@ -97,7 +97,7 @@
       "onImage": "pat_11_on.png",
       "offImage": "pat_11_off.png",
       "buttonId": 10,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "1005 185 124 124"
     },
     {
@@ -106,7 +106,7 @@
       "onImage": "pat_12_on.png",
       "offImage": "pat_12_off.png",
       "buttonId": 11,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "1141 185 124 124"
     },
     {
@@ -115,7 +115,7 @@
       "onImage": "pat_13_on.png",
       "offImage": "pat_13_off.png",
       "buttonId": 12,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "733 49 124 124"
     },
     {
@@ -124,26 +124,19 @@
       "onImage": "pat_14_on.png",
       "offImage": "pat_14_off.png",
       "buttonId": 13,
-      "numButtonsInGroup": 16,
+      "numButtonsInGroup": 14,
       "bounds": "869 49 124 124"
     },
     {
-      "name": "pattern pad 15",
-      "param": "Pattern",
-      "onImage": "pat_15_on.png",
-      "offImage": "pat_15_off.png",
-      "buttonId": 14,
-      "numButtonsInGroup": 16,
-      "bounds": "1005 49 124 124"
-    },
-    {
-      "name": "pattern pad 16",
-      "param": "Pattern",
-      "onImage": "pat_16_on.png",
-      "offImage": "pat_16_off.png",
-      "buttonId": 15,
-      "numButtonsInGroup": 16,
-      "bounds": "1141 49 124 124"
+      "name": "clear lane",
+      "tab": "GRID",
+      "param": "Clear Lane",
+      "momentary": true,
+      "onImage": "clear_on.png",
+      "offImage": "clear_off.png",
+      "buttonId": 1,
+      "numButtonsInGroup": 1,
+      "bounds": "352 512 260 76"
     }
   ],
   "strings": {
@@ -161,9 +154,7 @@
       "11",
       "12",
       "13",
-      "14",
-      "15",
-      "16"
+      "14"
     ]
   }
 }

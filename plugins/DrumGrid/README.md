@@ -1,6 +1,6 @@
 # DrumGrid – Bedienungsanleitung
 
-DrumGrid ist eine Drum-Machine als Plugin für die Akai MPC (gebaut und gedacht für die MPC Live III): 16 Drum-Sounds und 16 Pattern mit je eigener Länge (1–64 Steps). Programmiert wird im 8×8-Raster am Bildschirm oder mit den weißen Tasten eines Keyboards. Eigene Trigger-Noten (z.B. die MPC-Pads) feuern die Pattern ab, wie Drumloops auf einem Sampler-Pad; Clip und Arranger nehmen diese Trigger auf.
+DrumGrid ist eine Drum-Machine als Plugin für die Akai MPC (gebaut und gedacht für die MPC Live III): 16 Drum-Sounds und 14 Pattern mit je eigener Länge (1–64 Steps). Programmiert wird im 8×8-Raster am Bildschirm oder mit den weißen Tasten ab C1 (Keyboard oder Pads). Die weißen Tasten C-1 bis B0 feuern die Pattern ab, wie Drumloops auf einem Sampler-Pad; Clip und Arranger nehmen diese Trigger auf.
 
 > **Testversion:** DrumGrid ist auf echter MPC-Hardware noch nicht getestet. Externe Plugins laufen ohne Schutz in der MPC; stürzt eines ab, stürzt die MPC mit ab. Speichere dein Projekt, bevor du es ausprobierst.
 
@@ -31,34 +31,43 @@ Unten wählst du zwischen vier Seiten:
 - **GRID:** Pattern bauen (Raster und Velocity)
 - **PATTERN:** Pattern wählen, Trigger-Einstellungen
 - **SOUND:** Sample und alle Regler einer Lane
-- **SETUP:** Summe, Tastatur und Anzeigen
+- **SETUP:** Summe und Anzeigen
 
-## Die drei Modi
+## Tasten und Pads
 
-**Mode** (oben links auf GRID, PATTERN und SOUND, überall derselbe Schalter) bestimmt, was eine Taste auf dem Keyboard tut. Das Plugin erfährt nicht, welche Seite die MPC gerade zeigt, deshalb schaltest du den Mode selbst um.
+Es zählen nur die **weißen Tasten**, so wie die MPC-Pads sie senden (siehe „Pads einrichten“). Was zuletzt ankam und was es getan hat, zeigt **Note In** auf SETUP.
 
-| Mode | Tasten |
+| Tasten | Was sie tun |
 |---|---|
-| **Edit** | weiße Tasten ab C1 schalten Steps im Raster **ein** |
-| **Select** | weiße Tasten ab C1 wählen Pattern 1–16 zum Bearbeiten |
-| **Sound** | jede Taste spielt die Lane, die auf SOUND gewählt ist (zum Einstellen des Klangs) |
+| **C-1 bis B0** (14 weiße Tasten) | feuern **Pattern 1–14** ab, immer, in jedem Mode |
+| **ab C1** | was **Mode** sagt: **Edit** = Steps, **Sound** = Sounds |
 
-Es zählen nur die **weißen Tasten**, ab **Low Key** (SETUP, Standard **C1** = Note 36): C1 ist die erste, D1 die zweite, E1 die dritte … C2 die achte, D2 die neunte. Schwarze Tasten tun nichts. Liegt dein Keyboard anders, transponierst du es oder stellst **Low Key** um (C-1, C0, C1, C2, C3).
+**Mode** (oben links auf GRID, PATTERN und SOUND, überall derselbe Schalter):
 
-Unabhängig vom Mode feuern die **Trigger-Noten** Pattern ab (siehe „Pattern abfeuern“). Was zuletzt ankam, zeigt **Note In** auf SETUP.
+| Mode | Weiße Tasten ab C1 |
+|---|---|
+| **Edit** | schalten Steps im Raster **ein**: C1 = Zelle 1, D1 = Zelle 2 … D2 = Zelle 9 |
+| **Sound** | spielen die 16 Sounds: C1 = Kick, D1 = Snare, E1 = Clap … D3 = Clave. Der Schlag wählt die Lane auch auf SOUND, so stellst du ihren Klang gleich ein |
 
-### EDIT: Pattern bauen
+Schwarze Tasten und Noten unter C-1 tun nichts. Das Pattern zum Bearbeiten wählst du nur am Bildschirm (PATTERN-Seite oder Regler **Pattern**).
 
-Das Raster rechts auf GRID zeigt das gewählte **Pattern**. Steps schaltest du auf zwei Wegen:
+### Pads einrichten
+
+Ein Plugin kann die Pad-Einstellung der MPC nicht selbst setzen. So geht es von Hand:
+
+1. Für die Pads den Pad-Modus **Notes** wählen, Tonart **C**, Skala **Major**, **Start on root note** einschalten (z.B. auf Pad-Bank B). Dann sendet Pad 1 ein C, Pad 2 ein D und so weiter, nur weiße Tasten.
+2. Pad 1 schlagen und bei **Note In** ablesen, welche Note ankommt. **C1** heißt: die Pads sind Steps (Edit) bzw. Sounds (Sound). **C-1** heißt: die Pads feuern Pattern. Die Oktave stellst du an der MPC ein.
+
+## GRID: Pattern bauen
+
+Das Raster rechts zeigt das gewählte **Pattern**. Steps schaltest du auf zwei Wegen:
 
 - **Am Bildschirm:** Zelle antippen schaltet den Step ein (mit dem Wert von **Velocity**) oder aus. **Ausschalten geht nur hier.**
-- **Mit dem Keyboard:** Die weißen Tasten ab C1 schalten die Zellen in Lese-Reihenfolge (von links oben zeilenweise) **ein**, mit der Anschlagstärke der Taste. Ist der Step schon an, bekommt er die neue Anschlagstärke; so spielst du Velocities nach, ohne Steps zu verlieren.
+- **Mit Keyboard oder Pads** (Mode **Edit**): Die weißen Tasten ab C1 schalten die Zellen in Lese-Reihenfolge (von links oben zeilenweise) **ein**, mit der Anschlagstärke. Ist der Step schon an, bekommt er die neue Anschlagstärke; so spielst du Velocities nach, ohne Steps zu verlieren.
 
 Beim Einschalten hörst du den Sound.
 
 **Velocity** (neben dem Raster) gilt immer für den **zuletzt eingeschalteten Step**: Nach einem Tastenanschlag zeigt sie dessen Anschlagstärke, und wenn du sie drehst, änderst du diesen Step. Für Steps, die du am Bildschirm einschaltest, ist sie zugleich die Velocity. Wechselst du das Pattern, ändert sie keinen Step mehr, bis du wieder einen einschaltest.
-
-Die Farbe einer Zelle zeigt die Velocity: blass = leise, kräftig = laut (8 Stufen).
 
 Wie viele Lanes das Raster zeigt, folgt aus der **Length** des Patterns:
 
@@ -69,36 +78,22 @@ Wie viele Lanes das Raster zeigt, folgt aus der **Length** des Patterns:
 | 9–16 Steps | 4 Lanes, je 2 Zeilen |
 | 1–8 Steps | 8 Lanes, eine Zeile pro Lane |
 
-- **Lanes** schiebt das Fenster durch die 16 Lanes: bei 16 Steps `1-4`, `2-5` … `13-16`, bei 32 Steps `1-2`, `2-3` … `15-16`, bei 64 Steps eine Lane (`1` … `16`). Links neben dem Raster stehen Nummer und Name jeder angezeigten Lane.
-- **Farben:** Jede Lane hat ihre feste Farbe (Standard: Kick gelb, Snare blau, Clap rot, CHat grün, OHat türkis …), im Raster und beim Namen. Schiebst du das Fenster, wandern die Farben mit: Bei 32 Steps zeigt `1-2` oben gelb (Kick) und unten blau (Snare), `2-3` oben blau und unten rot (Clap). Die Farbe stellst du auf SOUND mit **Color** ein. Die Helligkeit einer Zelle zeigt die Velocity.
-- Die Keyboard-Tasten folgen dem Raster: Bei 32 Steps sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 die der unteren. Meist reichen die ersten 32 Tasten.
+- **Top Lane** wählt die Lane in der **ersten Zeile**, ein Schritt pro Lane, wie **Lane** auf SOUND (`1 Kick`, `2 Snare` …). Die nächsten Lanes füllen das Raster auf: Bei 32 Steps und Top Lane Kick kommt ab der Mitte die Snare, bei Top Lane Snare ab der Mitte die Clap. Zeilen hinter Lane 16 bleiben leer. Links neben dem Raster stehen Nummer und Name jeder Lane.
+- **Farben:** Jede Lane hat ihre feste Farbe (Standard: Kick gelb, Snare blau, Clap rot, CHat grün, OHat türkis …), im Raster und beim Namen. Die Farbe stellst du auf SOUND mit **Color** ein. Die Helligkeit einer Zelle zeigt die Velocity (8 Stufen, blass = leise).
+- Die Tasten folgen dem Raster: Bei 32 Steps sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 die der unteren.
 - **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende (z.B. die letzten 3 jeder Zeile bei 5 Steps) sind dunkel und lassen sich nicht schalten.
 - **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
-- **Clear** löscht das gewählte Pattern: einmal tippen, der Schalter zeigt `Sure?`; innerhalb von 3 Sekunden noch einmal tippen, alle Steps sind aus (die Länge bleibt). Ohne zweites Tippen springt er zurück, und nichts passiert.
-- **Loop** (Standard **Off**): **On** spielt das gewählte Pattern im Takt mit, solange die MPC läuft, damit du beim Bauen hörst, was du baust. Bei **Off** laufen nur Pattern, die per Trigger-Note gestartet wurden; so stört nichts, wenn Clip oder Arranger die Pattern abspielen.
+- **Clear Lane** (Button) löscht im gewählten Pattern alle Steps der **Top Lane** (die Länge bleibt). Es gibt keine Rückfrage. Ob die Undo-Funktion der MPC das zurückholt, ist noch nicht getestet.
+- **Loop** (Standard **Off**): **On** spielt das gewählte Pattern im Takt mit, solange die MPC läuft, damit du beim Bauen hörst, was du baust. Bei **Off** laufen nur Pattern, die per Trigger gestartet wurden; so stört nichts, wenn Clip oder Arranger die Pattern abspielen.
 - Die Lauflicht-Balken links und unter dem Raster zeigen, welcher Step gerade spielt.
 
-### PATTERN: wählen
+## PATTERN: wählen und abfeuern
 
-Rechts auf PATTERN liegen die 16 Pattern als 4×4-Feld, angeordnet wie die Pads der MPC: Pattern 1 unten links, 4 unten rechts, 13 oben links, 16 oben rechts. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel**, **Pad Note** und **Playing** (welche Pattern gerade laufen).
+Rechts auf PATTERN liegen die 14 Pattern, angeordnet wie die Pads der MPC: Pattern 1 unten links, 4 unten rechts, 13 oben links. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel** und **Playing** (welche Pattern gerade laufen).
 
-Mit dem Keyboard wählst du ein Pattern im Mode **Select**: C1 = Pattern 1, D1 = Pattern 2 … D3 = Pattern 16.
+Die weißen Tasten **C-1 bis B0** feuern Pattern 1–14 ab: C-1 = 1, D-1 = 2, E-1 = 3 … B-1 = 7, C0 = 8 … B0 = 14. Sie wirken **in jedem Mode**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM). Was Clip oder Arranger aufnehmen, sind genau diese Noten. Spielen sie ab, während du im Mode Edit ein Pattern bearbeitest (ab C1 oder am Bildschirm), feuern sie weiter, und du hörst die Änderung beim nächsten Durchlauf.
 
-### Pattern abfeuern (Pads, Clip, Arranger)
-
-Die **16 weißen Tasten ab Pad Note** (PATTERN, Standard **C-2**) feuern Pattern 1–16 ab: C = Pattern 1, D = 2, E = 3 … das nächste C = 8 … das D zwei Oktaven höher = 16. Schwarze Tasten in diesem Bereich feuern nichts. Die Trigger wirken **in jedem Mode**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM).
-
-So richtest du die Pads ein (die Pad-Einstellung der MPC kann ein Plugin nicht selbst setzen):
-
-1. Auf der MPC für die Pads den Pad-Modus **Notes** wählen, Tonart **C**, Skala **Major**, **Start on root note** einschalten (z.B. auf Pad-Bank B). Dann sendet Pad 1 ein C, Pad 2 ein D und so weiter, nur weiße Tasten.
-2. Pad 1 schlagen und auf SETUP bei **Note In** ablesen, welche Note ankommt (z.B. `C3 -`).
-3. **Pad Note** auf genau dieses C stellen (C-2 bis C6). Danach zeigt Note In beim Pad-Schlag `C3 Fire 1`.
-
-Leg die Pads am besten in eine andere Oktave als die Keyboard-Tasten ab **Low Key**: Wo sich beide überschneiden, gewinnen die Trigger.
-
-Dann spielst du mit den Pads die Pattern wie Drumloops auf einem Sampler-Pad, und **was Clip oder Arranger aufnehmen, sind genau diese Trigger**. Bearbeitest du währenddessen ein Pattern (Mode Edit, Keyboard und Raster), feuern die aufgenommenen Trigger weiter, und du hörst die Änderung beim nächsten Durchlauf.
-
-Wichtig: DrumGrid kann nicht unterscheiden, ob eine Note live gespielt oder vom Sequencer der MPC kommt. Getrennt wird nur über die Tonhöhe. Nimm deshalb nur die Trigger-Noten auf; Keyboard-Tasten zum Bearbeiten sollten nicht in einem Clip landen (sonst schalten sie beim Abspielen Steps ein).
+Wichtig: DrumGrid kann nicht unterscheiden, ob eine Note live gespielt oder vom Sequencer der MPC kommt. Getrennt wird nur über die Tonhöhe. Noten ab C1 sollten deshalb nicht in einem Clip landen, sonst schalten sie beim Abspielen Steps ein.
 
 Wie ein Pattern läuft, bestimmt **Trigger**:
 
@@ -112,17 +107,11 @@ Wie ein Pattern läuft, bestimmt **Trigger**:
 
 **Play Vel:** **On** macht die Pattern so laut, wie du anschlägst; **Off** (Standard) spielt sie immer mit den gespeicherten Step-Velocities.
 
-Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song über die Pads 1, 2 und 3 und nimmst ihn im Arranger auf.
-
-Liegt **Pad Note** im Bereich der Keyboard-Tasten oder der Sound-Noten, gewinnen die Trigger-Noten (nur ihre weißen Tasten; schwarze Tasten dazwischen tun weiter das, was sie ohne Pad Note täten).
-
-### Die Sounds direkt spielen
-
-Die 16 Noten direkt unter **Low Key** spielen die 16 Sounds, in jedem Mode. Bei Low Key C1 sind das die Noten 20–35 (G#-1 bis B0): Note 20 = Kick, 21 = Snare … 35 = Clave. Im Mode **Sound** spielt dagegen jede Taste die Lane, die auf SOUND gewählt ist.
+Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song über C-1, D-1 und E-1 und nimmst ihn im Arranger auf.
 
 ## SOUND: alles zu einer Lane
 
-**Lane** (1–16) wählt die Lane, alle Regler der Seite gelten für sie. Im Mode **Sound** spielt jede Taste diese Lane, so hörst du jede Änderung sofort.
+**Lane** (1–16) wählt die Lane, alle Regler der Seite gelten für sie. Im Mode **Sound** wählt auch ein Tasten- oder Pad-Schlag die Lane (C1 = Kick …) und spielt sie, so hörst du jede Änderung sofort.
 
 ### Sample wählen
 
@@ -161,8 +150,7 @@ Jede Lane hat diese Werte auch als eigene Parameter (z.B. „Snare Lvl“), die 
 |---|---|
 | Master | Gesamtlautstärke |
 | Bus Drive, Bus Tone | Sättigung und Tiefpass auf der Summe (Bus Tone 20000 Hz = offen) |
-| Low Key | erste weiße Taste: C-1, C0, **C1** (Standard, Note 36), C2 oder C3 |
-| Note In | Anzeige: die letzte Note und was sie getan hat, z.B. `E1 Kick 3` (Step 3 der Kick), `E1 Pattern 3`, `D-2 Fire 3` (Trigger-Note), `G#-1 Kick` (Sound gespielt), `C#1 -` (nichts), `A3 past end` (Zelle hinter dem Pattern-Ende) |
+| Note In | Anzeige: die letzte Note und was sie getan hat, z.B. `E1 Kick 3` (Step 3 der Kick), `E-1 Fire 3` (Pattern 3 abgefeuert), `E1 Clap` (Sound gespielt), `C#1 -` (nichts), `A3 past end` (Zelle hinter dem Pattern-Ende) |
 
 ## Die Sounds
 
@@ -194,6 +182,10 @@ Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können ü
 
 **`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht.
 
+
+## Projekte aus Version 2.4
+
+Die Pattern-Trigger liegen jetzt fest auf C-1 bis B0 (Pad Note entfällt), es gibt 14 statt 16 Pattern (15 und 16 bleiben im Projekt gespeichert, sind aber nicht mehr erreichbar). Low Key entfällt (Steps immer ab C1), ebenso der Mode Select und die 16 Sound-Noten unter C1; ein im Mode Select gespeichertes Projekt öffnet im Mode Sound. **Lanes** heißt jetzt **Top Lane** und zeigt die Lane der ersten Zeile; ein gespeicherter Wert kann um eine Lane verrutscht sein. **Clear** ist jetzt der Button **Clear Lane**. Automation und Q-Link-Zuordnungen hinter den Zellen zeigen nach dem Update auf andere Parameter.
 
 ## Projekte aus Version 2.3
 

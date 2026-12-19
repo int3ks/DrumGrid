@@ -1,27 +1,26 @@
-// DrumGrid - pattern drum machine for Akai MPC: 16 sounds, 16 patterns, pads as an 8x8 step grid
+// DrumGrid - pattern drum machine for Akai MPC: 16 sounds, 14 patterns, an 8x8 step grid
 // Manufacturer: int3ks | SPDX-License-Identifier: MIT
 //
-// Pattern triggers: the 16 white keys from "Pad Note" (a C; the MPC's pads in pad mode "Notes",
-// scale C Major, "Start on root note" send exactly these) fire patterns 1-16 in every mode, like a drum loop on a sampler pad: "Fire" plays it once to its
-// end and a new hit restarts it, "Gate" loops it while the pad is held, "Loop" loops it until the
-// pad is hit again. Patterns run at the MPC's tempo from the moment of the hit. "Voices" Mono:
-// a new pattern stops the others; Poly: patterns overlap. Notes the MPC records into a clip or
-// the arranger come back the same way, so the patterns keep playing while you edit.
+// Notes (any channel; MPC note names, C1 = note 36). Only white keys count, as the MPC's pads send
+// them in pad mode "Notes", scale C Major, "Start on root note":
 //
-// The keyboard's white keys from "Low Key" (C1) do what "Mode" says:
+//   C-1 .. B0  the 14 white keys fire patterns 1-14, in every mode, like a drum loop on a sampler
+//              pad: "Fire" plays it once to its end and a new hit restarts it, "Gate" loops it
+//              while the key is held, "Loop" loops it until the key is hit again. Patterns run
+//              at the MPC's tempo from the moment of the hit. "Voices" Mono: a new pattern stops
+//              the others; Poly: patterns overlap. Notes the MPC records into a clip or the
+//              arranger come back the same way, so the patterns keep playing while you edit.
+//   from C1    what "Mode" says. EDIT: switch steps on in the order the grid reads (C1 = cell 1,
+//              D1 = cell 2 ... D2 = cell 9), with the key's velocity; a step that is on gets the
+//              new velocity. Steps go off only on the touchscreen. SOUND: white key n plays sound
+//              n (C1 = Kick ... D3 = Clave) and shows it on the SOUND page.
 //
-//   EDIT    switch steps on in the order the grid reads (C1 = cell 1, D1 = cell 2 ... D2 = cell
-//           9), with the key's velocity; a step that is on gets the new velocity. Steps go off
-//           only on the touchscreen.
-//   SELECT  white key n selects pattern n for editing.
-//   SOUND   every key plays the lane shown on the SOUND page, to hear its settings.
-//
-// The 8x8 grid shows the selected pattern; its length decides the layout: up to 8 steps 8 lanes
-// of 8 cells, up to 16 steps 4 lanes of 16, up to 32 steps 2 lanes of 32, else 1 lane of 64.
-// "Lanes" moves the window of lanes (1-4, 2-5 ...). "Velocity" sets the velocity of the step
-// changed last and of steps switched on by touch. With "Loop" on, the selected pattern loops
-// in time while the MPC plays. The 16 notes just below "Low Key" play the 16 sounds directly.
-// "Clear" (tapped twice within 3 seconds) empties the selected pattern.
+// The 8x8 grid shows the selected pattern (chosen on the touchscreen only); its length decides
+// the layout: up to 8 steps 8 lanes of 8 cells, up to 16 steps 4 lanes of 16, up to 32 steps 2
+// lanes of 32, else 1 lane of 64. "Top Lane" is the lane in the first row; the next lanes fill
+// the rest. "Velocity" sets the velocity of the step changed last and of steps switched on by
+// touch. With "Loop" on, the selected pattern loops in time while the MPC plays. The "Clear Lane"
+// button empties the top lane of the selected pattern.
 //
 // Each pattern has its own length (1..64 steps). Per lane: level, pan, mute, tune, decay, drive,
 // sample start, filter (cutoff, resonance), velocity sensitivity and the colour of its cells. The SOUND page shows these
@@ -71,7 +70,10 @@ using drumgrid::kLaneNames;
 
 constexpr int kLanes = kNumLanes;
 constexpr int kSteps = 64;          // longest pattern
-constexpr int kPatterns = 16;
+constexpr int kPatternSlots = 16;    // patterns stored (and saved)
+constexpr int kPatterns = 14;        // patterns in use: the 14 white keys from C-1 to B0
+constexpr int kTriggerRoot = 12;     // C-1
+constexpr int kStepRoot = 36;        // C1
 constexpr int kGridSize = 8;
 constexpr int kCells = kGridSize * kGridSize;
 constexpr int kDefaultLength = 16;
@@ -92,7 +94,6 @@ constexpr float kChokeFadeMs = 8.0f;      // closed hat chokes the open hat
 constexpr float kOutputScale = 0.7f;      // ~-8 dBFS for one full-velocity hit at default settings
 constexpr double kFallbackBpm = 120.0;    // when the MPC reports no tempo
 constexpr float kFilterOffHz = 19500.0f;  // filter settings at or above this are "Off"
-constexpr double kClearConfirmSeconds = 3.0; // "Clear" waits this long for the second tap
 
 // Per-lane sound parameters, in the order of their blocks of 16 (and of the SOUND mirrors).
 enum SoundParam { kSpLevel, kSpTune, kSpDecay, kSpDrive, kSpPan, kSpMute, kSpStart, kSpFilter, kSpReso, kSpVelSens, kSpColor, kNumSoundParams };
@@ -113,7 +114,7 @@ enum ParamIndex
     kPattern,
     kLength,                              // length of the selected pattern (mirror)
     kSwing,
-    kGridLane,                            // first lane shown in the grid, 1..16 ("Lanes")
+    kGridLane,                            // lane in the grid's first row, 0..15 ("Top Lane")
     kTrigger,
     kVoices,
     kSoundLane,                           // lane shown on the SOUND page
@@ -127,21 +128,19 @@ enum ParamIndex
     kPlayRow,                             // read-only playhead row frame 0..15
     kPlayCol,                             // read-only playhead column 0 (none) or 1..8
     kCell0,                               // 64 grid cells
-    kLowKey = kCell0 + kCells,            // lowest key of the white-key layout
-    kStepVel,                             // velocity of the step changed last
+    kStepVel = kCell0 + kCells,           // velocity of the step changed last
     kSndFile,                             // SOUND page: the lane's sample (Intern or a file in Content)
-    kPadNote,                             // the C from which 16 white keys fire the patterns
     kLoop,                                // selected pattern loops while the MPC plays
     kRowLabel0,                           // 8 read-only row labels beside the grid (see rowLabel())
-    kClear = kRowLabel0 + kGridSize,      // two taps empty the selected pattern
+    kClear = kRowLabel0 + kGridSize,      // momentary button: empty the top lane of the selected pattern
     kNumParams
 };
 
 constexpr int laneParam(int sp, int lane) { return kLaneParams0 + sp * kLanes + lane; }
 
-enum Mode { kModeEdit = 0, kModeSelect = 1, kModeSound = 2 };
+enum Mode { kModeEdit = 0, kModeSound = 1 };
 // What the last note did, for the "Note In" monitor.
-enum NoteIn { kInNone = 0, kInStep, kInOut, kInPattern, kInSound, kInFire };
+enum NoteIn { kInNone = 0, kInStep, kInOut, kInSound, kInFire };
 enum Trigger { kTrigFire = 0, kTrigGate = 1, kTrigLoop = 2 };
 enum Voices { kVoicesMono = 0, kVoicesPoly = 1 };
 
@@ -152,14 +151,6 @@ constexpr int kVelLevels = 8;
 enum CellState { kCellOut = 0, kCellOff = 1, kCellOn = 64, kCellMax = 127 };
 static_assert(kCellOn + kColors * kVelLevels - 1 == kCellMax, "cell states fill the upper half");
 inline int velLevel(int vel) { int l = (vel - 1) / 16; return l < 0 ? 0 : (l >= kVelLevels ? kVelLevels - 1 : l); }
-
-// "Pad Note" choices: C-2 .. C6 (note 0 .. 96); 16 white keys from there fire the patterns.
-constexpr int kPadNoteChoices = 9;
-inline int padRootNote(int choice) { return 12 * choice; }
-
-// "Low Key" choices: C-1, C0, C1, C2, C3 (MPC note names, C1 = note 36).
-constexpr int kLowKeyDefault = 2;
-inline int lowKeyNote(int choice) { return 12 * (choice + 1); }
 
 // Index of a white key counted from lowKey (a C): C = 0, D = 1 ... B = 6, the next C = 7.
 // -1 for black keys and keys below lowKey.
@@ -310,7 +301,7 @@ struct Lane
     FilterState filterL, filterR;
 };
 
-// One pattern fired from a pad in PLAY mode.
+// One pattern fired from a trigger note (C-1 .. B0).
 struct Player
 {
     bool active = false;
@@ -329,17 +320,17 @@ public:
     {
         // Parameter 0 must be harmless: the MPC nudges it on every load.
         addParam(mpc::floatParam("master", "Master", -36.0f, 6.0f, -3.0f, "dB", 1));
-        addParam(mpc::choiceParam("mode", "Mode", {"Edit", "Select", "Sound"}, kModeEdit));
+        addParam(mpc::choiceParam("mode", "Mode", {"Edit", "Sound"}, kModeEdit));
         std::vector<std::string> patternChoices;
         for (int i = 1; i <= kPatterns; ++i) patternChoices.emplace_back(std::to_string(i));
         addParam(mpc::choiceParam("pattern", "Pattern", patternChoices, 0));
         addParam(mpc::intParam("pat_length", "Length", 1, kSteps, kDefaultLength));
         addParam(mpc::floatParam("swing", "Swing", 0.0f, 50.0f, 0.0f, "%", 0));
-        addParam(mpc::intParam("grid_lane", "Lanes", 1, kLanes, 1));
-        addParam(mpc::choiceParam("trigger", "Trigger", {"Fire", "Gate", "Loop"}, kTrigFire));
-        addParam(mpc::choiceParam("voices", "Voices", {"Mono", "Poly"}, kVoicesMono));
         std::vector<std::string> laneChoices;
         for (int i = 0; i < kLanes; ++i) laneChoices.emplace_back(std::to_string(i + 1) + " " + kLaneNames[i]);
+        addParam(mpc::choiceParam("grid_lane", "Top Lane", laneChoices, 0));
+        addParam(mpc::choiceParam("trigger", "Trigger", {"Fire", "Gate", "Loop"}, kTrigFire));
+        addParam(mpc::choiceParam("voices", "Voices", {"Mono", "Poly"}, kVoicesMono));
         addParam(mpc::choiceParam("snd_lane", "Lane", laneChoices, 0));
 
         // Per-lane sound parameters. level/tune/decay/drive keep their 1.x ids.
@@ -359,21 +350,17 @@ public:
         for (int i = 0; i < kCells; ++i)
             addParam(mpc::intParam(("cell_" + std::to_string(i + 1)).c_str(), ("Cell " + std::to_string(i + 1)).c_str(),
                                    kCellOut, kCellMax, kCellOut));
-        addParam(mpc::choiceParam("low_key", "Low Key", {"C-1", "C0", "C1", "C2", "C3"}, kLowKeyDefault));
         addParam(mpc::intParam("step_vel", "Velocity", 1, 127, 100));
         // Browsing control: its position means a file of the list found in Content, which can
         // differ from one session to the next. The project keeps the file's path.
         addParam(mpc::floatParam("snd_file", "Sample", 0.0f, 1.0f, 0.0f, "", 3));
-        std::vector<std::string> padChoices;
-        for (int c = 0; c < kPadNoteChoices; ++c) padChoices.emplace_back(noteName(padRootNote(c)));
-        addParam(mpc::choiceParam("pad_note", "Pad Note", padChoices, 0));
         addParam(mpc::choiceParam("loop", "Loop", {"Off", "On"}, 0));
         for (int r = 0; r < kGridSize; ++r)
             addParam(mpc::intParam(("row_label_" + std::to_string(r + 1)).c_str(), ("Row " + std::to_string(r + 1)).c_str(),
                                    0, kLanes * kColors, 0));
-        addParam(mpc::boolParam("clear", "Clear", false));
+        addParam(mpc::boolParam("clear", "Clear Lane", false));
 
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
         {
             lengths_[p].store(kDefaultLength, std::memory_order_relaxed);
             for (int lane = 0; lane < kLanes; ++lane)
@@ -432,7 +419,7 @@ public:
         toneL_ = toneR_ = 0.0f;
         if (stagedStateReady_.exchange(false, std::memory_order_acq_rel))
         {
-            for (int p = 0; p < kPatterns; ++p)
+            for (int p = 0; p < kPatternSlots; ++p)
             {
                 lengths_[p].store(stagedLengths_[p], std::memory_order_relaxed);
                 for (int lane = 0; lane < kLanes; ++lane)
@@ -479,7 +466,8 @@ public:
 
         takeNewSamples();
         if (knobSyncPending_.exchange(false, std::memory_order_acq_rel)) syncSourceKnob();
-        serviceClear(selected, ctx.numFrames);
+        if (clearRequest_.exchange(false, std::memory_order_acq_rel)) clearLane(selected, topLane());
+        if (getBool(kClear)) set(kClear, 0.0f);   // the button springs back (also if the skin does not)
 
         // A sound tapped on the touchscreen (UI thread) is played here.
         const int audition = pendingAudition_.exchange(-1, std::memory_order_acq_rel);
@@ -591,6 +579,11 @@ public:
             setLastStepVelocity(static_cast<int>(std::lround(plainValue)));
             return;
         }
+        if (index == kClear)
+        {
+            if (plainValue >= 0.5f) clearRequest_.store(true, std::memory_order_release);   // 0: release or our own reset
+            return;
+        }
         if (index == kPattern)
         {
             lastEdit_.store(-1, std::memory_order_relaxed);   // "Velocity" no longer edits a step of the old pattern
@@ -652,7 +645,6 @@ public:
             out = noteName(note) + " ";
             if (action == kInStep) out += std::string(kLaneNames[a]) + " " + std::to_string(b + 1);
             else if (action == kInOut) out += "past end";
-            else if (action == kInPattern) out += "Pattern " + std::to_string(a + 1);
             else if (action == kInFire) out += "Fire " + std::to_string(a + 1);
             else if (action == kInSound) out += kLaneNames[a];
             else out += "-";
@@ -663,17 +655,11 @@ public:
             out = sourceText(getNormalised(index));
             return true;
         }
-        if (index == kClear)
-        {
-            // "Sure?" only once process() has armed it, so the SDK tools still see an Off/On switch.
-            out = iv != 0 ? (clearArmed_.load(std::memory_order_relaxed) ? "Sure?" : "On") : "Off";
-            return true;
-        }
         if (index == kPlaying)
         {
             const unsigned mask = playingMask_.load(std::memory_order_relaxed);
             out.clear();
-            for (int p = 0; p < kPatterns; ++p)
+            for (int p = 0; p < kPatternSlots; ++p)
             {
                 if ((mask & (1u << p)) == 0) continue;
                 if (out.size() > 12) { out += "+"; break; }
@@ -687,14 +673,6 @@ public:
         {
             std::snprintf(buf, sizeof buf, "%d Steps", iv);
             out = buf;
-            return true;
-        }
-        if (index == kGridLane)
-        {
-            const int first = topLane(iv);
-            const int shown = lanesShown();
-            out = std::to_string(first + 1);
-            if (shown > 1) out += "-" + std::to_string(first + shown);
             return true;
         }
         // Cells keep their plain numbers: text such as "Off" would make the SDK tools take them for
@@ -721,18 +699,18 @@ public:
         out.clear();
         appendBytes(out, &kStateMagic, sizeof(kStateMagic));
         appendBytes(out, &kStateVersion, sizeof(kStateVersion));
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
         {
             const uint8_t len = lengths_[p].load(std::memory_order_relaxed);
             appendBytes(out, &len, 1);
         }
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
             for (int lane = 0; lane < kLanes; ++lane)
             {
                 const uint64_t bits = bits_[p][lane].load(std::memory_order_relaxed);
                 appendBytes(out, &bits, sizeof(bits));
             }
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
             for (int lane = 0; lane < kLanes; ++lane)
                 for (int step = 0; step < kSteps; ++step)
                 {
@@ -755,7 +733,7 @@ public:
     {
         const size_t header = sizeof(uint32_t) * 2;
         const size_t sizeV1 = header + sizeof(uint64_t) * kLanes + kLanes * kSteps;
-        const size_t sizeV2 = header + kPatterns + sizeof(uint64_t) * kPatterns * kLanes + kPatterns * kLanes * kSteps;
+        const size_t sizeV2 = header + kPatternSlots + sizeof(uint64_t) * kPatternSlots * kLanes + kPatternSlots * kLanes * kSteps;
         if (data == nullptr || size < header) return;
 
         uint32_t magic = 0, version = 0;
@@ -764,7 +742,7 @@ public:
         if (magic != kStateMagic) return;
         size_t offset = header;
 
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
         {
             stagedLengths_[p] = kDefaultLength;
             for (int lane = 0; lane < kLanes; ++lane)
@@ -791,15 +769,15 @@ public:
         }
         else if ((version == kStateVersion2 && size == sizeV2) || (version == kStateVersion && size >= sizeV2))
         {
-            for (int p = 0; p < kPatterns; ++p)
+            for (int p = 0; p < kPatternSlots; ++p)
                 stagedLengths_[p] = static_cast<uint8_t>(mpc::clamp(static_cast<int>(data[offset++]), 1, kSteps));
-            for (int p = 0; p < kPatterns; ++p)
+            for (int p = 0; p < kPatternSlots; ++p)
                 for (int lane = 0; lane < kLanes; ++lane)
                 {
                     std::memcpy(&stagedBits_[p][lane], data + offset, sizeof(uint64_t));
                     offset += sizeof(uint64_t);
                 }
-            for (int p = 0; p < kPatterns; ++p)
+            for (int p = 0; p < kPatternSlots; ++p)
                 for (int lane = 0; lane < kLanes; ++lane)
                     for (int step = 0; step < kSteps; ++step)
                         stagedVel_[p][lane][step] = clampVel(data[offset++]);
@@ -841,7 +819,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 2400;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
+        info.version = 2500;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -927,8 +905,8 @@ private:
     int lanesShown() const { return 1 << layoutIndex(); }
     int rowsPerLane() const { return kGridSize >> layoutIndex(); }
     int stepsPerLane() const { return kCells >> layoutIndex(); }
-    // First lane shown (0-based): "Lanes" moves a window that stays inside the 16 lanes.
-    int topLane(int lanesValue) const { return mpc::clamp(lanesValue, 1, kLanes - lanesShown() + 1) - 1; }
+    // Lane in the grid's first row; the next lanes follow (rows past lane 16 stay empty).
+    int topLane() const { return mpc::clamp(getInt(kGridLane), 0, kLanes - 1); }
 
     float targetLaneGain(int lane) const
     {
@@ -945,9 +923,9 @@ private:
         const int col = cell % kGridSize;
         const int rpl = rowsPerLane();
         block = row / rpl;
-        lane = topLane(getInt(kGridLane)) + block;
+        lane = topLane() + block;
         step = (row % rpl) * kGridSize + col;
-        return step < patternLength(p);
+        return lane < kLanes && step < patternLength(p);
     }
 
     int laneColor(int lane) const { return mpc::clamp(getInt(laneParam(kSpColor, lane)), 0, kColors - 1); }
@@ -982,10 +960,11 @@ private:
             if (getInt(kCell0 + c) != state) set(kCell0 + c, static_cast<float>(state));
         }
         // Lane names beside the first row of each lane block.
-        const int rpl = rowsPerLane(), top = topLane(getInt(kGridLane));
+        const int rpl = rowsPerLane(), top = topLane();
         for (int r = 0; r < kGridSize; ++r)
         {
-            const int label = (r % rpl == 0) ? rowLabel(top + r / rpl) : 0;
+            const int lane = top + r / rpl;
+            const int label = (r % rpl == 0 && lane < kLanes) ? rowLabel(lane) : 0;
             if (getInt(kRowLabel0 + r) != label) set(kRowLabel0 + r, static_cast<float>(label));
         }
         refreshing_.store(false, std::memory_order_release);
@@ -1307,46 +1286,15 @@ private:
             for (auto& slot : lane) freeIfLoaded(slot.exchange(nullptr, std::memory_order_acq_rel));
     }
 
-    // ----- Clear -------------------------------------------------------------------
+    // ----- Clear Lane ---------------------------------------------------------------
 
-    // Audio thread, once per block. The first tap on "Clear" (Off -> On) arms it; the second tap
-    // (On -> Off) within kClearConfirmSeconds empties the selected pattern; else it switches back.
-    void serviceClear(int selected, int frames)
+    // Every step of one lane in pattern p off (velocities back to 100); the length stays.
+    void clearLane(int p, int lane)
     {
-        const bool on = getBool(kClear);
-        const bool armed = clearArmed_.load(std::memory_order_relaxed);
-        if (on && !armed)
-        {
-            clearArmed_.store(true, std::memory_order_relaxed);
-            clearFramesLeft_ = kClearConfirmSeconds * sampleRate_;
-            monitorDirty_.store(true, std::memory_order_relaxed);
-        }
-        else if (!on && armed)
-        {
-            clearArmed_.store(false, std::memory_order_relaxed);
-            clearPattern(selected);
-        }
-        else if (on && armed)
-        {
-            clearFramesLeft_ -= frames;
-            if (clearFramesLeft_ <= 0.0)
-            {
-                clearArmed_.store(false, std::memory_order_relaxed);
-                set(kClear, 0.0f);   // like the cells: written back, the display refreshed below
-                monitorDirty_.store(true, std::memory_order_relaxed);
-            }
-        }
-    }
-
-    // Every step of pattern p off (velocities back to 100); its length stays.
-    void clearPattern(int p)
-    {
-        for (int lane = 0; lane < kLanes; ++lane)
-        {
-            bits_[p][lane].store(0, std::memory_order_relaxed);
-            for (int step = 0; step < kSteps; ++step) vel_[p][lane][step].store(100, std::memory_order_relaxed);
-        }
-        if ((lastEdit_.load(std::memory_order_relaxed) & 0xf) == p) lastEdit_.store(-1, std::memory_order_relaxed);
+        bits_[p][lane].store(0, std::memory_order_relaxed);
+        for (int step = 0; step < kSteps; ++step) vel_[p][lane][step].store(100, std::memory_order_relaxed);
+        const int e = lastEdit_.load(std::memory_order_relaxed);
+        if (e >= 0 && (e & 0xf) == p && ((e >> 4) & 0xf) == lane) lastEdit_.store(-1, std::memory_order_relaxed);
         gridDirty_.store(true, std::memory_order_relaxed);
     }
 
@@ -1367,7 +1315,7 @@ private:
             return;
         }
         if (getInt(kVoices) == kVoicesMono)
-            for (int i = 0; i < kPatterns; ++i)
+            for (int i = 0; i < kPatternSlots; ++i)
                 if (i != p) players_[i].active = false;
         pl.active = true;
         pl.held = true;
@@ -1390,7 +1338,7 @@ private:
 
     void runPlayers(float swing, double quartersPerFrame, int trigger)
     {
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
         {
             Player& pl = players_[p];
             if (!pl.active) continue;
@@ -1416,7 +1364,7 @@ private:
     void updatePlayingMonitor()
     {
         unsigned mask = 0;
-        for (int p = 0; p < kPatterns; ++p)
+        for (int p = 0; p < kPatternSlots; ++p)
             if (players_[p].active) mask |= 1u << p;
         if (mask != playingMask_.load(std::memory_order_relaxed))
         {
@@ -1452,54 +1400,35 @@ private:
 
     // ----- MIDI -------------------------------------------------------------------
 
-    int lowKey() const { return lowKeyNote(mpc::clamp(getInt(kLowKey), 0, 4)); }
-
-    // Any MIDI channel. The trigger notes (16 white keys from Pad Note) come first, then Mode
-    // Sound, then the sound notes, then the keyboard.
+    // Any MIDI channel; white keys only. C-1..B0 fire patterns (every mode), from C1 the mode decides.
     void handleNoteOn(int note, int velocity)
     {
-        const int low = lowKey();
-        const int padKey = whiteKeyIndex(note, padRootNote(mpc::clamp(getInt(kPadNote), 0, kPadNoteChoices - 1)));
-        const int mode = getInt(kMode);
+        const int trigger = whiteKeyIndex(note, kTriggerRoot);
+        const int key = whiteKeyIndex(note, kStepRoot);
         int action = kInNone, a = 0, b = 0;
-        if (padKey >= 0 && padKey < kPatterns)
+        if (trigger >= 0 && trigger < kPatterns)
         {
-            a = padKey;
+            a = trigger;
             action = kInFire;
             firePattern(a, note, velocity);
         }
-        else if (mode == kModeSound)
+        else if (key < 0)
         {
-            a = soundLane();
-            action = kInSound;
-            triggerLane(a, static_cast<float>(velocity) / 127.0f);
+            // black key, or below C-1: nothing
         }
-        else if (note < low && note >= low - kLanes)
+        else if (getInt(kMode) == kModeSound)
         {
-            a = note - (low - kLanes);                 // the 16 notes below Low Key: the sounds
-            action = kInSound;
-            triggerLane(a, static_cast<float>(velocity) / 127.0f);
+            if (key < kLanes)
+            {
+                a = key;
+                action = kInSound;
+                triggerLane(a, static_cast<float>(velocity) / 127.0f);
+                if (soundLane() != a) set(kSoundLane, static_cast<float>(a));   // the SOUND page follows
+            }
         }
-        else
+        else if (key < kCells)
         {
-            const int key = whiteKeyIndex(note, low);
-            if (key < 0)
-            {
-                // black key or below the layout: nothing
-            }
-            else if (mode == kModeSelect)
-            {
-                if (key < kPatterns)
-                {
-                    a = key;
-                    action = kInPattern;
-                    if (key != selectedPattern()) set(kPattern, static_cast<float>(key));
-                }
-            }
-            else if (key < kCells)
-            {
-                action = setCellFromKey(key, velocity, a, b) ? kInStep : kInOut;
-            }
+            action = setCellFromKey(key, velocity, a, b) ? kInStep : kInOut;
         }
         noteIn_.store(note | (action << 8) | (a << 12) | (b << 20), std::memory_order_relaxed);
         set(kNoteIn, static_cast<float>((getInt(kNoteIn) + 1) % 1000));
@@ -1530,17 +1459,17 @@ private:
     int editStep_ = -1;
     drumgrid::Sample kit_[kLanes];
     Lane lanes_[kLanes];
-    Player players_[kPatterns];
+    Player players_[kPatternSlots];
     float laneGain_[kLanes] = {};
     float toneL_ = 0.0f, toneR_ = 0.0f;
 
-    std::atomic<uint64_t> bits_[kPatterns][kLanes];
-    std::atomic<uint8_t> vel_[kPatterns][kLanes][kSteps];
-    std::atomic<uint8_t> lengths_[kPatterns];
+    std::atomic<uint64_t> bits_[kPatternSlots][kLanes];
+    std::atomic<uint8_t> vel_[kPatternSlots][kLanes][kSteps];
+    std::atomic<uint8_t> lengths_[kPatternSlots];
 
-    uint64_t stagedBits_[kPatterns][kLanes] = {};
-    uint8_t stagedVel_[kPatterns][kLanes][kSteps] = {};
-    uint8_t stagedLengths_[kPatterns] = {};
+    uint64_t stagedBits_[kPatternSlots][kLanes] = {};
+    uint8_t stagedVel_[kPatternSlots][kLanes][kSteps] = {};
+    uint8_t stagedLengths_[kPatternSlots] = {};
     std::atomic<bool> stagedStateReady_{false};
 
     std::atomic<bool> refreshing_{false};
@@ -1567,8 +1496,7 @@ private:
     std::atomic<bool> quit_{false};
     std::thread worker_;
 
-    std::atomic<bool> clearArmed_{false}; // "Clear" tapped once, waiting for the second tap
-    double clearFramesLeft_ = 0.0;
+    std::atomic<bool> clearRequest_{false}; // "Clear Lane" pressed, done by the next block
     std::atomic<int> lastEdit_{-1};      // step switched on last (packEdit), for "Velocity"
     std::atomic<int> noteIn_{-1};        // last note received and what it did, for "Note In"
 };

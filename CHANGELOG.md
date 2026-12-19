@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0
+
+- **Feste Tastenbelegung, nur weiße Tasten:** **C-1 bis B0** (14 Tasten) feuern **Pattern 1–14** ab, immer und in jedem Mode. **Ab C1** gilt der Mode. **Pad Note** und **Low Key** sind entfallen, ebenso die 16 Sound-Noten unter C1.
+- **Nur noch zwei Modi:** **Edit** – weiße Tasten ab C1 schalten Steps ein (mit Anschlagstärke). **Sound** – weiße Tasten ab C1 spielen die 16 Sounds (C1 = Kick, D1 = Snare … D3 = Clave), und die SOUND-Seite wählt die gespielte Lane. Der Mode **Select** ist weg: Das Pattern zum Bearbeiten wählst du nur noch am Bildschirm.
+- **14 Pattern:** Die PATTERN-Seite zeigt 14 Pads (1 unten links, 13 oben links). Pattern 15 und 16 aus älteren Projekten bleiben gespeichert, sind aber nicht mehr erreichbar.
+- **Top Lane statt Lanes:** Der Regler schaltet bei jedem Schritt eine Lane weiter, wie **Lane** auf SOUND (`1 Kick`, `2 Snare` …), und wählt die Lane der ersten Zeile. Die folgenden Lanes füllen das Raster auf: bei 32 Steps kommt ab der Mitte die nächste Lane. Zeilen hinter Lane 16 bleiben leer.
+- **Clear Lane:** Der Schalter **Clear** ist jetzt ein Button. Er löscht im gewählten Pattern sofort alle Steps der Top Lane, ohne Rückfrage.
+- Ältere Projekte: Ein gespeichertes **Lanes** kann als Top Lane um eine Lane verrutscht sein; ein im Mode Select gespeichertes Projekt öffnet im Mode Sound. Automation und Q-Link-Zuordnungen hinter den Zellen zeigen auf andere Parameter.
+
 ## 2.4.0
 
 - **Pads in C-Dur:** Die Trigger-Noten sind jetzt die **16 weißen Tasten** ab **Pad Note**. Das passt zu den MPC-Pads mit Pad-Modus „Notes“, Tonart **C Major** und „Start on root note“ (Pad 1 = C, Pad 2 = D …). **Pad Note** wählt das C, bei dem es losgeht (C-2 bis C6); welche Note Pad 1 sendet, zeigt **Note In** auf SETUP. Die Pad-Einstellung der MPC selbst kann ein Plugin nicht ändern.

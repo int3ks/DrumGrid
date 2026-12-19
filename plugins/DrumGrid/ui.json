@@ -21,8 +21,9 @@
           "overlay": "menu"
         },
         {
-          "param": "Lanes",
-          "widget": "knob"
+          "param": "Top Lane",
+          "widget": "knob",
+          "overlay": "menu"
         },
         "empty",
         "empty",
@@ -40,10 +41,7 @@
           "param": "Swing",
           "widget": "knob"
         },
-        {
-          "param": "Clear",
-          "widget": "switch"
-        },
+        "empty",
         "empty",
         "empty"
       ],
@@ -761,11 +759,7 @@
           "param": "Playing",
           "widget": "knob"
         },
-        {
-          "param": "Pad Note",
-          "widget": "knob",
-          "overlay": "menu"
-        },
+        "empty",
         "empty",
         "empty"
       ]
@@ -845,7 +839,7 @@
           "widget": "fader"
         },
         {
-          "param": "Low Key",
+          "param": "Note In",
           "widget": "knob"
         },
         "empty",
@@ -854,10 +848,7 @@
           "param": "Bus Drive",
           "widget": "knob"
         },
-        {
-          "param": "Note In",
-          "widget": "knob"
-        },
+        "empty",
         "empty",
         "empty",
         {

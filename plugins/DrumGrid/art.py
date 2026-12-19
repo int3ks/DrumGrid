@@ -13,10 +13,11 @@ after the build. Two thin bars show the playhead, and labels on the left name th
 block of rows in its colour (they follow the "Row n" parameters, which the plugin sets from the
 pattern's length, "Lanes" and the lane colours).
 
-The PATTERN page shows the 16 patterns as 4x4 pads, laid out like the MPC's pads (pattern 1
-bottom left, 13 top left). The generator has no
-such widget either: art.py writes their pictures and skin_buttons.json, and patch_skin.py adds
-them to the page as one 16-button radio group bound to "Pattern".
+The PATTERN page shows the 14 patterns as pads, laid out like the MPC's pads (pattern 1 bottom
+left, 13 top left; the last two places stay empty). The generator has no such widget either:
+art.py writes their pictures and skin_buttons.json, and patch_skin.py adds them to the page as
+one 14-button radio group bound to "Pattern". The same way the GRID page gets the momentary
+"Clear Lane" button.
 """
 
 import json
@@ -222,18 +223,40 @@ def pattern_pad_name(number, on):
     return "pat_%02d_%s.png" % (number, "on" if on else "off")
 
 
+PATTERNS = 14
+CLEAR_X, CLEAR_Y, CLEAR_W, CLEAR_H = 352, 512, 260, 76   # GRID page, column 2, last slot
+
+
+def clear_button(on):
+    """The "Clear Lane" button: lit while pressed."""
+    def paint(d, s):
+        fill, edge, text = ((0xE8, 0x4F, 0x4F, 255), (0xFF, 0x9C, 0x9C, 255), WHITE) if on else \
+                           (PAD_OFF, PANEL_EDGE, LABEL_TEXT)
+        rounded(d, (0, 0, CLEAR_W * s - 1, CLEAR_H * s - 1), 12 * s, fill, edge, 3 * s)
+        f = font(28 * s, "SemiBold")
+        label = "Clear Lane"
+        box = d.textbbox((0, 0), label, font=f)
+        x = (CLEAR_W * s - (box[2] - box[0])) / 2 - box[0]
+        y = (CLEAR_H * s - (box[3] - box[1])) / 2 - box[1]
+        d.text((x, y), label, font=f, fill=text)
+    return supersampled(CLEAR_W, CLEAR_H, paint)
+
+
 def pattern_buttons():
-    """skin_buttons.json: the PATTERN page pads for patch_skin.py, laid out like the MPC's pads
-    (pattern 1 bottom left, 4 bottom right, 13 top left)."""
+    """skin_buttons.json for patch_skin.py: the PATTERN page pads, laid out like the MPC's pads
+    (pattern 1 bottom left, 4 bottom right, 13 top left), and the GRID page's Clear Lane button."""
     buttons = []
-    for i in range(16):
+    for i in range(PATTERNS):
         row, col = 3 - i // 4, i % 4
         x = GRID_X + col * (PAD + OUTER)
         y = GRID_Y + row * (PAD + OUTER)
         buttons.append({"name": "pattern pad %d" % (i + 1), "param": "Pattern",
                         "onImage": pattern_pad_name(i + 1, True), "offImage": pattern_pad_name(i + 1, False),
-                        "buttonId": i, "numButtonsInGroup": 16, "bounds": "%d %d %d %d" % (x, y, PAD, PAD)})
-    return {"tab": "PATTERN", "buttons": buttons, "strings": {"Pattern": [str(n) for n in range(1, 17)]}}
+                        "buttonId": i, "numButtonsInGroup": PATTERNS, "bounds": "%d %d %d %d" % (x, y, PAD, PAD)})
+    buttons.append({"name": "clear lane", "tab": "GRID", "param": "Clear Lane", "momentary": True,
+                    "onImage": "clear_on.png", "offImage": "clear_off.png", "buttonId": 1, "numButtonsInGroup": 1,
+                    "bounds": "%d %d %d %d" % (CLEAR_X, CLEAR_Y, CLEAR_W, CLEAR_H)})
+    return {"tab": "PATTERN", "buttons": buttons, "strings": {"Pattern": [str(n) for n in range(1, PATTERNS + 1)]}}
 
 
 def ctl(param, widget="knob", **extra):
@@ -266,7 +289,7 @@ def grid_page():
                 "param": "Play Col", "frames": 9})
     controls = by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Swing")],
-        [ctl("Velocity", "fader"), ctl("Lanes"), ctl("Loop", "switch"), ctl("Clear", "switch")],
+        [ctl("Velocity", "fader"), ctl("Top Lane", overlay="menu"), ctl("Loop", "switch")],
     ])
     return {"name": "GRID", "controls": controls, "art": art}
 
@@ -280,11 +303,11 @@ def ui():
     ])}
     pattern = {"name": "PATTERN", "controls": by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Playing")],
-        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch"), ctl("Pad Note", overlay="menu")],
+        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch")],
     ])}
     setup = {"name": "SETUP", "controls": by_columns([
         [ctl("Master", "fader"), ctl("Bus Drive"), ctl("Bus Tone")],
-        [ctl("Low Key"), ctl("Note In")],
+        [ctl("Note In")],
     ])}
     return {
         "kit": "amber",
@@ -305,9 +328,11 @@ def main():
     col_playhead_strip().save(os.path.join(ASSETS, "play_col.png"))
     row_label_strip().save(os.path.join(ASSETS, "row_label.png"))
     background().save(os.path.join(ASSETS, "grid_bg.png"))
-    for n in range(1, 17):
+    for n in range(1, PATTERNS + 1):
         for on in (False, True):
             pattern_pad(n, on).save(os.path.join(ASSETS, pattern_pad_name(n, on)))
+    for on in (False, True):
+        clear_button(on).save(os.path.join(ASSETS, "clear_%s.png" % ("on" if on else "off")))
     with open(os.path.join(HERE, "skin_buttons.json"), "w") as f:
         json.dump(pattern_buttons(), f, indent=2)
         f.write("\n")
