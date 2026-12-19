@@ -40,6 +40,10 @@ jobs:
           if [ "$GITHUB_REF_TYPE" != "tag" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
             export BUILD_SUFFIX="$(git rev-parse --short HEAD)"
           fi
+          # Programs compiled for this machine (host_sim is built by zig for the runner's own CPU)
+          # must not come from the cache: on another runner type they die with SIGILL.
+          rm -f .sdk/.sdk-tools/host_sim .sdk/.sdk-tools/pad_grid_test
+          rm -rf .sdk/plugins/DrumGrid/build
           bash scripts/build.sh
 
       - name: Upload plugin for the SD card
