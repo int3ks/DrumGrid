@@ -30,7 +30,7 @@ Unten wählst du zwischen vier Seiten:
 
 - **GRID:** Pattern bauen (Raster und Velocity)
 - **PATTERN:** Pattern wählen und abfeuern
-- **SOUND:** alle Regler einer Lane
+- **SOUND:** Sample und alle Regler einer Lane
 - **SETUP:** Summe, Tastatur und Anzeigen
 
 ## Die drei Modi
@@ -71,7 +71,7 @@ Wie die 64 Zellen aufgeteilt sind, bestimmt **Layout**:
 
 Die Keyboard-Tasten folgen dem Raster: Bei 2x32 sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 folgen die der unteren.
 
-- **Lane** wählt die oberste Lane; die weiteren folgen in der Reihenfolge der Sound-Liste (z.B. Kick, Snare, Clap, CHat). Die Lanes wechseln sich farblich ab (orange/türkis), der Streifen rechts vom Raster zeigt, welche Zeilen zusammengehören.
+- **Top Lane** wählt die oberste Lane; die weiteren folgen in der Reihenfolge der Sound-Liste (z.B. Kick, Snare, Clap, CHat). Die Lanes wechseln sich farblich ab (orange/türkis), der Streifen rechts vom Raster zeigt, welche Zeilen zusammengehören.
 - **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende sind dunkel und lassen sich nicht schalten.
 - **Page** blättert, wenn das Pattern länger ist, als das Raster pro Lane zeigt. Beispiel: Layout 2x32 und ein Pattern mit 64 Steps: Page 1 zeigt die Steps 1–32, Page 2 die Steps 33–64. Bei 1x64 gibt es nur eine Seite. Die Anzeige nennt die Steps der Seite.
 - **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
@@ -109,7 +109,20 @@ Die 16 Noten direkt unter **Low Key** spielen die 16 Sounds, in jedem Modus. Bei
 
 ## SOUND: alles zu einer Lane
 
-**Sound** wählt die Lane, alle Regler darunter gelten für sie:
+**Lane** (1–16) wählt die Lane, alle Regler der Seite gelten für sie.
+
+### Sample von der MPC wählen
+
+- **Folder:** `Intern` ist der eingebaute Sound der Lane. Weiter rechts folgen alle Ordner mit WAV-Dateien, die DrumGrid auf den Laufwerken der MPC gefunden hat: unter `Expansions` und `samples` auf der internen Platte, der SD-Karte und angeschlossenen USB-Laufwerken. Angezeigt wird der Ordnername, bei Expansions mit dem Namen der Expansion davor (z.B. `Vintage Kit/Kicks`).
+- **Sample:** die WAV-Datei in diesem Ordner.
+
+Sobald du einen Regler kurz loslässt, lädt DrumGrid die Datei im Hintergrund und spielt sie einmal an. Beim Ordnerwechsel ist das die erste Datei des Ordners. Lange Namen werden in der Mitte gekürzt (`Kick_Vintage_Analog_042` wird zu `Kick_Vint..log_042`).
+
+Nach dem Laden des Plugins zeigt **Folder** kurz `Scanning`, bis die Laufwerke durchsucht sind. Neue Dateien auf der Platte sieht DrumGrid erst, wenn du das Plugin neu lädst.
+
+Das Projekt speichert für jede Lane den Pfad der Datei. Fehlt die Datei beim nächsten Laden, spielt die Lane ihren eingebauten Sound.
+
+### Klang
 
 | Regler | Wirkung |
 |---|---|
@@ -148,7 +161,9 @@ Die Closed Hat würgt eine klingende Open Hat ab, wie bei einer echten Drum Mach
 
 ## Eigene Samples
 
-Jede Lane kann statt des eingebauten Sounds eine WAV-Datei spielen. Erlaubt sind 8/16/24/32 Bit oder 32 Bit Float, Mono oder Stereo, jede Samplerate und höchstens 10 Sekunden (Längeres wird abgeschnitten). Samples werden beim Laden des Plugins eingelesen; nach einer Änderung das Plugin auf der Spur neu laden.
+Am einfachsten wählst du Samples auf der Seite SOUND (siehe oben). Die folgenden Wege legen fest, was **Intern** für eine Lane bedeutet, also ihren Standard-Sound.
+
+Erlaubt sind 8/16/24/32 Bit oder 32 Bit Float, Mono oder Stereo, jede Samplerate und höchstens 10 Sekunden (Längeres wird abgeschnitten). Diese Samples werden beim Laden des Plugins eingelesen; nach einer Änderung das Plugin auf der Spur neu laden.
 
 **Weg 1 – Datei in den Plugin-Ordner legen:** Unter `Content/Samples/` eine Datei mit dem Namen der Lane ablegen: `kick.wav`, `snare.wav`, `clap.wav`, `closedhat.wav`, `openhat.wav`, `lowtom.wav`, `hightom.wav`, `perc.wav`, `rim.wav`, `shaker.wav`, `cowbell.wav`, `crash.wav`, `ride.wav`, `conga.wav`, `bongo.wav`, `clave.wav`.
 
@@ -163,7 +178,6 @@ Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können ü
 
 **`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht.
 
-Eine Auswahl der Samples direkt am MPC-Bildschirm gibt es noch nicht.
 
 ## Projekte aus Version 2.0
 

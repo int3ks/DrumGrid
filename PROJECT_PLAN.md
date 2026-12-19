@@ -2,7 +2,7 @@
 
 **Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, 16 Pattern bis 64 Steps, programmiert im 8×8-Raster am Bildschirm oder mit den weißen Tasten eines Keyboards (EDIT), Pattern per Taste abgefeuert wie ein Sampler mit Drumloops (PLAY), Samples direkt von der MPC-Platte.
 
-**Stand:** Version 2.1.0, 19.12.2026
+**Stand:** Version 2.2.0, 19.12.2026
 
 ## Erledigt
 
@@ -26,6 +26,7 @@
 - [x] 2.1: Weiße Tasten ab Low Key: EDIT schaltet Steps (mit Anschlagstärke), PLAY feuert Pattern, neuer Mode SELECT wählt Pattern
 - [x] 2.1: Velocity-Regler für den zuletzt eingeschalteten Step, Velocity farbig im Raster (8 Stufen)
 - [x] 2.1: Seite PATTERN mit 4×4-Pattern-Pads (Radio-Gruppe per `patch_skin.py`)
+- [x] 2.2: Samples von den MPC-Laufwerken auf SOUND wählen (Folder/Sample), Laden im Hintergrund, Pfad im Projekt
 
 ## Nächste Schritte
 
@@ -48,12 +49,13 @@ MPE ist mit 2.1 entfernt. Die Pads senden Noten wie ein Keyboard und tun, was ih
 - [ ] Klären, ob sich Pad und Keyboard auf der MPC unterscheiden lassen (anderer Kanal, andere Spur-Einstellung); dann könnten die Pads unabhängig vom Keyboard z.B. immer Pattern wählen
 - Pad-LEDs: Das SDK bietet keine Schnittstelle dafür, und die MPC verwirft MIDI vom Plugin. Nur weiterverfolgen, falls sich doch ein Weg findet.
 
-### 3. Samples von der MPC-Platte auswählen
-Einen Zugriff auf den Sample-Browser der MPC bietet das SDK nicht. Das Plugin läuft aber ohne Sandbox und sieht die Laufwerke unter `/media` (interne Platte `/media/MCP SATA`, SD-Karte `/media/SdCard`), siehe Schritt 1. Ausgangspunkt für die Auswahl: die Ordner unter `/media/*/Expansions` und `/media/*/samples`.
-- [ ] Auf SOUND unter der Lane-Auswahl: „Intern“ oder ein Sample von der MPC (Wunsch des Nutzers)
-- [ ] Ordner im Hintergrund einlesen; Auswahl über Ordner- und Datei-Regler mit Namen als Anzeige
-- [ ] Laden in einem Hintergrund-Thread, Austausch im Audio-Thread ohne Aussetzer
-- [ ] Zuordnung im Projekt speichern
+### 3. Samples von der MPC-Platte auf dem Gerät prüfen
+Gebaut in 2.2 (Ordner unter `/media/*/Expansions` und `/media/*/samples`), getestet nur mit einem Test-Laufwerk.
+- [ ] Wie lange dauert die Suche auf der internen Platte mit vielen Expansions? Bleibt die MPC dabei flüssig?
+- [ ] Folder/Sample-Regler: Lassen sie sich mit dem Q-Link fein genug drehen, wenn es Hunderte Ordner gibt? Sonst Ordner in Gruppen (Expansion → Ordner) aufteilen
+- [ ] Passen die Namen neben den Regler, oder schneidet die MPC sie ab?
+- [ ] Projekt speichern und neu laden: kommen die Samples wieder?
+- [ ] Speicher: 16 lange Stereo-Samples (bis 10 s) brauchen bis zu ~60 MB
 
 ### 4. Sound
 - [ ] Kit auf der MPC abhören und abstimmen

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+- **Samples von der MPC wählen:** Auf SOUND wählt **Folder** einen Ordner mit WAV-Dateien von den Laufwerken der MPC (unter `Expansions` und `samples` auf interner Platte, SD-Karte und USB) oder `Intern` (den eingebauten Sound), **Sample** die Datei darin. DrumGrid lädt sie im Hintergrund ohne Aussetzer und spielt sie einmal an.
+- Das Projekt speichert für jede Lane die gewählte Datei.
+- Auf SOUND heißt die Lane-Auswahl jetzt **Lane** und zeigt die Nummer (`1 Kick` … `16 Clave`); auf GRID heißt sie **Top Lane**.
+- Die Seite SOUND ist neu geordnet: Lane, Folder, Sample und Mute links, die Klangregler rechts daneben.
+
 ## 2.1.0
 
 - **MPE und die Pad-Einstellungen sind entfernt** (Pad Note, Pad Order, Pad Axes, Pad Flip, Pad Bank, Edit Vel, Pad XY). Die MPC-Pads senden je nach Einstellung beliebige Noten; sie tun jetzt das, was ihre Note tut, wie eine Keyboard-Taste.

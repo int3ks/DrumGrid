@@ -7,7 +7,8 @@
 // "Velocity" edits the step changed last, touchscreen taps (a tap on a lit cell writes 0, on a dark
 // cell the maximum), velocity shades, layouts with several lanes, pattern lengths and pages.
 // SELECT mode: white keys select patterns. PLAY mode: white keys fire patterns (Fire, Gate, Loop;
-// Mono and Poly) at the right time. Also the SOUND page mirrors and saving/loading a project.
+// Mono and Poly) at the right time. Also the SOUND page mirrors, picking samples from the drives
+// (a test folder given through DRUMGRID_MEDIA) and saving/loading a project.
 //
 // The test host reports no transport, so the plugin runs at its fallback tempo of 120 BPM:
 // one step (a 16th note) is 5512.5 samples at 44.1 kHz.
@@ -15,9 +16,14 @@
 #include "mpc_vst2_abi.h"
 
 #include <dlfcn.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <functional>
+#include <thread>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -85,6 +91,10 @@ struct Plugin
         }
     }
 
+    ~Plugin() { disp(effClose); }   // the plugin frees itself (and stops its worker thread)
+    Plugin(const Plugin&) = delete;
+    Plugin& operator=(const Plugin&) = delete;
+
     VstIntPtr disp(VstInt32 op, VstInt32 idx = 0, VstIntPtr val = 0, void* ptr = nullptr, float opt = 0.0f)
     {
         return e->dispatcher(e, op, idx, val, ptr, opt);
@@ -130,7 +140,7 @@ struct Plugin
     enum { kEdit = 0, kPlay = 1, kSelect = 2 };
     void mode(int m) { setInt("Mode", m, 0, 2); block(); }
     void layout(int choice) { setInt("Layout", choice, 0, 3); }
-    void lane(int lane1) { setInt("Lane", lane1, 1, 16); }
+    void lane(int lane1) { setInt("Top Lane", lane1, 1, 16); }
     void pattern(int p1) { setInt("Pattern", p1, 1, 16); }
     void length(int steps) { setInt("Length", steps, 1, 64); }
 
@@ -176,6 +186,27 @@ struct Plugin
         return -1;
     }
     void silence(int blocks = 400) { for (int b = 0; b < blocks; ++b) block(); }
+    // Process blocks (in real time, so the plugin's worker thread gets its turn) until cond() holds.
+    bool waitFor(const std::function<bool()>& cond, int ms = 4000)
+    {
+        for (int t = 0; t < ms; t += 5)
+        {
+            if (cond()) return true;
+            block();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return cond();
+    }
+    // Peak of a full-velocity hit on note `note`.
+    float hitPeak(int note)
+    {
+        silence();
+        float peak = play({{0x90, note, 127}});
+        for (int b = 0; b < 40; ++b) peak = std::max(peak, block());
+        play({{0x80, note, 0}});
+        silence();
+        return peak;
+    }
 
     // A key press and release (channel 1).
     void key(int note, int velocity = 100)
@@ -290,7 +321,7 @@ void testLayouts(Plugin& p)
     p.length(64);
     p.lane(1);
     p.layout(1);
-    CHECK(p.text("Lane") == "Kick-Snare", "2x32 Lane shows \"%s\"", p.text("Lane").c_str());
+    CHECK(p.text("Top Lane") == "Kick-Snare", "2x32 Top Lane shows \"%s\"", p.text("Top Lane").c_str());
     p.tap(33);
     CHECK(onB(p.cell(33)), "2x32: cell 33 shows %d, expected on (colour B)", p.cell(33));
     CHECK(p.cell(1) == kOffA && p.cell(32) == kOffA, "2x32: Kick cells changed");
@@ -426,13 +457,13 @@ void testPlayMode(Plugin& p)
 
 void testSoundPage(Plugin& p)
 {
-    p.setInt("Sound", 1, 0, 15);                   // Snare
+    p.setInt("Lane", 1, 0, 15);                    // Snare
     p.set("Level", 0.5f);
     CHECK(std::fabs(p.get("Snare Lvl") - 0.5f) < 1e-4f, "SOUND Level did not reach Snare Lvl (%f)", p.get("Snare Lvl"));
     CHECK(std::fabs(p.get("Kick Lvl") - 0.8f) < 1e-4f, "SOUND Level changed Kick Lvl (%f)", p.get("Kick Lvl"));
     p.set("Snare Tune", 0.75f);                    // automation of the lane parameter
     CHECK(std::fabs(p.get("Tune") - 0.75f) < 1e-4f, "Snare Tune did not show on the SOUND page (%f)", p.get("Tune"));
-    p.setInt("Sound", 0, 0, 15);                   // Kick
+    p.setInt("Lane", 0, 0, 15);                    // Kick
     CHECK(std::fabs(p.get("Level") - 0.8f) < 1e-4f && std::fabs(p.get("Tune") - 0.5f) < 1e-4f,
           "SOUND page did not switch to Kick's values (Level %f, Tune %f)", p.get("Level"), p.get("Tune"));
     p.set("Pan", 0.25f);
@@ -447,6 +478,110 @@ void testSoundPage(Plugin& p)
     p.set("Mute", 0.0f);
     p.set("Pan", 0.5f);
     p.silence();
+}
+
+// ----- samples from the drives -------------------------------------------------------
+
+void writeWav(const std::string& path, float amplitude)
+{
+    const int frames = 8820;   // 0.2 s at 44.1 kHz, 1 kHz sine
+    std::vector<int16_t> pcm(frames);
+    for (int i = 0; i < frames; ++i)
+        pcm[i] = static_cast<int16_t>(std::lround(32767.0 * amplitude * std::sin(2.0 * M_PI * 1000.0 * i / 44100.0)));
+    auto u32 = [](FILE* f, uint32_t v) { std::fwrite(&v, 4, 1, f); };
+    auto u16 = [](FILE* f, uint16_t v) { std::fwrite(&v, 2, 1, f); };
+    FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) { std::printf("cannot write %s\n", path.c_str()); std::exit(2); }
+    std::fwrite("RIFF", 1, 4, f); u32(f, 36 + frames * 2); std::fwrite("WAVEfmt ", 1, 8, f);
+    u32(f, 16); u16(f, 1); u16(f, 1); u32(f, 44100); u32(f, 44100 * 2); u16(f, 2); u16(f, 16);
+    std::fwrite("data", 1, 4, f); u32(f, frames * 2);
+    std::fwrite(pcm.data(), 2, frames, f);
+    std::fclose(f);
+}
+
+void makeDirs(const std::string& path)
+{
+    for (size_t i = 1; i <= path.size(); ++i)
+        if (i == path.size() || path[i] == '/') ::mkdir(path.substr(0, i).c_str(), 0755);
+}
+
+// A fake /media with one drive: two folders with WAVs below Expansions and samples, one folder
+// elsewhere that must not show up.
+std::string makeMedia()
+{
+    char tmpl[] = "/tmp/drumgrid-test-XXXXXX";
+    const std::string root = std::string(::mkdtemp(tmpl)) + "/media";
+    const std::string kicks = root + "/Drive A/Expansions/Pack One/[Samples]/Kicks";
+    const std::string snares = root + "/Drive A/samples/Snares";
+    const std::string other = root + "/Drive A/Other";
+    makeDirs(kicks);
+    makeDirs(snares);
+    makeDirs(other);
+    writeWav(kicks + "/a_loud.wav", 0.2f);
+    writeWav(kicks + "/b_soft.wav", 0.1f);
+    writeWav(snares + "/snare.wav", 0.2f);
+    writeWav(snares + "/c_very_long_sample_name_number_042.wav", 0.2f);
+    writeWav(other + "/ignored.wav", 0.2f);
+    FILE* f = std::fopen((kicks + "/notes.txt").c_str(), "w");
+    if (f) { std::fputs("not a sample", f); std::fclose(f); }
+    return root;
+}
+
+void testSamples(Plugin& p, const char* path)
+{
+    const float internPeak = p.hitPeak(20);
+    CHECK(p.waitFor([&] { return p.text("Folder") != "Scanning"; }), "the drive scan did not finish");
+    p.setInt("Lane", 0, 0, 15);                    // Kick
+    CHECK(p.text("Folder") == "Intern", "Folder shows \"%s\", expected Intern", p.text("Folder").c_str());
+
+    // Three choices: Intern, Pack One/Kicks, Snares.
+    p.set("Folder", 0.5f);
+    CHECK(p.text("Folder") == "Pack One/Kicks", "Folder 0.5 shows \"%s\"", p.text("Folder").c_str());
+    CHECK(p.text("Sample") == "a_loud", "Sample shows \"%s\", expected a_loud", p.text("Sample").c_str());
+    p.silence();
+    CHECK(p.waitFor([&] { return p.block() > 0.005f; }), "picking a_loud: no audition sound");
+    const float loud = p.hitPeak(20);
+    p.set("Sample", 1.0f);
+    CHECK(p.text("Sample") == "b_soft", "Sample 1.0 shows \"%s\", expected b_soft", p.text("Sample").c_str());
+    CHECK(p.waitFor([&] { return p.block() > 0.005f; }), "picking b_soft: no audition sound");
+    const float soft = p.hitPeak(20);
+    CHECK(soft > 0.0f && loud / soft > 1.8f && loud / soft < 2.2f,
+          "a_loud / b_soft peaks %.4f / %.4f, expected a ratio of 2", loud, soft);
+    CHECK(std::fabs(internPeak - soft) > 0.01f, "the Kick still sounds like the built-in kick");
+
+    // Long names keep their start and end.
+    p.setInt("Lane", 2, 0, 15);                    // Clap
+    p.set("Folder", 1.0f);
+    CHECK(p.text("Folder") == "Snares" && p.text("Sample") == "c_very_lo..ber_042", "Clap: \"%s\" / \"%s\"",
+          p.text("Folder").c_str(), p.text("Sample").c_str());
+    p.set("Folder", 0.0f);
+    p.waitFor([&] { return false; }, 300);         // let the worker load and drop it again
+
+    // The SOUND page follows the lane: Snare is Intern, Kick keeps its file.
+    p.setInt("Lane", 1, 0, 15);
+    CHECK(p.text("Folder") == "Intern" && p.text("Sample") == "-", "Snare shows \"%s\" / \"%s\"",
+          p.text("Folder").c_str(), p.text("Sample").c_str());
+    p.setInt("Lane", 0, 0, 15);
+    CHECK(p.text("Folder") == "Pack One/Kicks" && p.text("Sample") == "b_soft", "back on Kick: \"%s\" / \"%s\"",
+          p.text("Folder").c_str(), p.text("Sample").c_str());
+
+    // The project keeps the file.
+    std::vector<char> chunk = p.saveState();
+    {
+        Plugin q(path);
+        q.loadState(chunk);
+        CHECK(q.waitFor([&] { return q.text("Folder") == "Pack One/Kicks" && q.text("Sample") == "b_soft"; }),
+              "loaded project: Folder / Sample show \"%s\" / \"%s\"", q.text("Folder").c_str(), q.text("Sample").c_str());
+        // The display is right at once; the file itself is loaded in the background.
+        float qSoft = 0.0f;
+        CHECK(q.waitFor([&] { qSoft = q.hitPeak(20); return std::fabs(qSoft - soft) < 0.002f; }),
+              "loaded project: Kick peak %.4f, expected %.4f", qSoft, soft);
+    }
+
+    // Back to Intern.
+    p.set("Folder", 0.0f);
+    CHECK(p.text("Folder") == "Intern", "Folder 0 shows \"%s\"", p.text("Folder").c_str());
+    CHECK(p.waitFor([&] { return std::fabs(p.hitPeak(20) - internPeak) < 0.002f; }), "Intern did not bring the built-in kick back");
 }
 
 void testState(Plugin& p, const char* path)
@@ -470,6 +605,7 @@ void testState(Plugin& p, const char* path)
 int main(int argc, char** argv)
 {
     if (argc < 2) { std::printf("usage: %s <drumgrid library>\n", argv[0]); return 2; }
+    ::setenv("DRUMGRID_MEDIA", makeMedia().c_str(), 1);
     Plugin p(argv[1]);
 
     testDefaults(p);
@@ -481,6 +617,7 @@ int main(int argc, char** argv)
     testPlayMode(p);
     testSoundPage(p);
     testState(p, argv[1]);
+    testSamples(p, argv[1]);
 
     if (failures == 0) std::printf("pattern and grid test: all checks passed\n");
     else std::printf("pattern and grid test: %d failure(s)\n", failures);

@@ -2,7 +2,7 @@
 
 Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut mit dem offiziellen [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
 
-- 16 Lanes mit eingebautem, 909-inspiriertem Kit oder eigenen WAV-Samples
+- 16 Lanes mit eingebautem, 909-inspiriertem Kit oder WAV-Samples, am Bildschirm aus den Expansions- und Sample-Ordnern der MPC gewählt
 - 16 Pattern mit je eigener Länge (1–64 Steps), Velocity pro Step und Swing, im Tempo der MPC
 - **EDIT:** 8×8-Raster auf dem Touchscreen (antippbar, Velocity farbig) und auf den weißen Tasten eines Keyboards ab C1, aufgeteilt auf 1, 2, 4 oder 8 Lanes
 - **PLAY:** weiße Taste 1–16 feuert Pattern 1–16 ab (Fire, Gate, Loop), wie ein Drumloop auf einem Sampler-Pad; Seite PATTERN mit 4×4-Pattern-Pads
@@ -12,7 +12,7 @@ Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut
 
 ## Stand
 
-Version 2.1.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 2.2.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 

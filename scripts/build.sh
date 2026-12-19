@@ -28,6 +28,10 @@ DIST="$ROOT/dist"
 
 step() { printf '\n==> %s\n' "$*"; }
 
+# DrumGrid scans /media for samples. Keep the build machine's drives out of it, so the SDK tools
+# see the same parameters everywhere (the pattern test sets up its own test drive).
+export DRUMGRID_MEDIA=/nonexistent-drumgrid-media
+
 # --- versions must agree -----------------------------------------------------
 step "Checking version numbers"
 VERSION="$("$PY" -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$PLUGIN_SRC/plugin.json")"

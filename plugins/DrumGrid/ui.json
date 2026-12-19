@@ -31,7 +31,7 @@
           "widget": "knob"
         },
         {
-          "param": "Lane",
+          "param": "Top Lane",
           "widget": "knob"
         },
         "empty",
@@ -707,9 +707,39 @@
       "name": "SOUND",
       "controls": [
         {
-          "param": "Sound",
+          "param": "Lane",
           "widget": "knob",
           "overlay": "menu"
+        },
+        {
+          "param": "Level",
+          "widget": "fader"
+        },
+        {
+          "param": "Start",
+          "widget": "knob"
+        },
+        {
+          "param": "Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Folder",
+          "widget": "knob"
+        },
+        {
+          "param": "Pan",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Vel Sens",
+          "widget": "knob"
+        },
+        "empty",
+        {
+          "param": "Sample",
+          "widget": "knob"
         },
         {
           "param": "Tune",
@@ -722,8 +752,8 @@
         },
         "empty",
         {
-          "param": "Level",
-          "widget": "fader"
+          "param": "Mute",
+          "widget": "switch"
         },
         {
           "param": "Decay",
@@ -733,30 +763,6 @@
           "param": "Reso",
           "widget": "knob"
         },
-        "empty",
-        {
-          "param": "Pan",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Start",
-          "widget": "knob"
-        },
-        {
-          "param": "Drive",
-          "widget": "knob"
-        },
-        "empty",
-        {
-          "param": "Mute",
-          "widget": "switch"
-        },
-        {
-          "param": "Vel Sens",
-          "widget": "knob"
-        },
-        "empty",
         "empty"
       ]
     },

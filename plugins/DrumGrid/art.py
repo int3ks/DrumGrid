@@ -239,16 +239,17 @@ def grid_page():
                 "param": "Layout", "frames": 4})
     controls = by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Swing")],
-        [ctl("Velocity", "fader"), ctl("Layout", "switch"), ctl("Lane"), ctl("Page")],
+        [ctl("Velocity", "fader"), ctl("Layout", "switch"), ctl("Top Lane"), ctl("Page")],
     ])
     return {"name": "GRID", "controls": controls, "art": art}
 
 
 def ui():
     sound = {"name": "SOUND", "controls": by_columns([
-        [ctl("Sound", overlay="menu"), ctl("Level", "fader"), ctl("Pan", polarity="bipolar"), ctl("Mute", "switch")],
-        [ctl("Tune", polarity="bipolar"), ctl("Decay"), ctl("Start"), ctl("Vel Sens")],
-        [ctl("Filter"), ctl("Reso"), ctl("Drive")],
+        [ctl("Lane", overlay="menu"), ctl("Folder"), ctl("Sample"), ctl("Mute", "switch")],
+        [ctl("Level", "fader"), ctl("Pan", polarity="bipolar"), ctl("Tune", polarity="bipolar"), ctl("Decay")],
+        [ctl("Start"), ctl("Vel Sens"), ctl("Filter"), ctl("Reso")],
+        [ctl("Drive")],
     ])}
     pattern = {"name": "PATTERN", "controls": by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Playing")],

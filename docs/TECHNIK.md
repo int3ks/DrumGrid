@@ -7,6 +7,7 @@
 | `plugins/DrumGrid/src/DrumGrid.cpp` | Plugin: Parameter, Pattern, Sequencer, PLAY-Modus, MIDI, Stimmen, Speichern/Laden |
 | `plugins/DrumGrid/src/DrumKit.h` | Synthese der 16 eingebauten Sounds |
 | `plugins/DrumGrid/src/SampleLoader.h` | Laden eigener WAVs, `samples.txt`, `DrumGrid-Info.txt` |
+| `plugins/DrumGrid/src/SampleBrowser.h` | sucht die WAV-Ordner auf den MPC-Laufwerken (SOUND: Folder/Sample) |
 | `plugins/DrumGrid/ui.json` | Touchscreen-Seiten (das SDK erzeugt daraus die Skins); wird von `art.py` erzeugt |
 | `plugins/DrumGrid/art.py` | erzeugt `assets/` (Raster- und Pad-Grafiken), `ui.json` und `skin_buttons.json`; braucht Pillow und die Schriften des SDK (`.sdk/tools/fonts`) |
 | `scripts/patch_skin.py` | legt nach dem Build unsichtbare Buttons über die Rasterzellen und fügt die Pattern-Pads hinzu (siehe „GRID-Seite“, „PATTERN-Seite“) |
@@ -14,7 +15,7 @@
 | `plugins/DrumGrid/Content/` | Wird 1:1 in den Plugin-Ordner kopiert |
 | `plugins/DrumGrid/README.md` | Bedienungsanleitung, liegt jedem Release-Zip bei |
 | `scripts/build.sh` | Build, Skin-Patch, Tests und Zip mit dem offiziellen SDK |
-| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, SELECT- und PLAY-Modus, SOUND-Seite, Speichern |
+| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, SELECT- und PLAY-Modus, Sample-Auswahl (mit Test-Laufwerk), SOUND-Seite, Speichern |
 | `.github/workflows/build.yml` | CI und Releases |
 
 ## Daten
@@ -22,7 +23,7 @@
 - 16 Pattern × 16 Lanes × 64 Steps: Bits als `std::atomic<uint64_t> bits_[16][16]`, Velocities als `std::atomic<uint8_t> vel_[16][16][64]`, Länge pro Pattern `lengths_[16]` (1–64).
 - Touchscreen, MIDI und Projekt-Laden schreiben aus verschiedenen Threads, darum Atomics.
 - Ein geladener Zustand wird in `loadExtraState()` zwischengespeichert und in `reset()` übernommen, das das Framework danach im Audio-Thread aufruft.
-- Alles, was Speicher anlegt oder Dateien liest (Kit-Synthese, WAV-Dateien, Info-Datei), passiert einmal im Konstruktor, nie in `process()`.
+- Kit-Synthese, Content-WAVs und Info-Datei: einmal im Konstruktor. Samples von den Laufwerken: im Worker-Thread (siehe „Samples von der MPC“). Nie in `process()`.
 
 ## Parameter
 
@@ -91,10 +92,19 @@ Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also
 - Eine Radio-Gruppe braucht `replacementStrings` für ihren Parameter (ein Text pro Button). Der Generator schreibt sie nur für Parameter, die die SDK-Werkzeuge für Auswahllisten halten; „Pattern“ hat die Auswahl „1“…„16“ und gilt darum als Zahl. `skin_buttons.json` listet die Texte unter `strings`, `patch_skin.py` ergänzt sie. Davon profitiert auch das Menü am Pattern-Regler.
 - `tools/preview_ui.py` des SDK zeichnet die Seiten als PNG und warnt bei solchen Fehlern; der Validator erkennt sie nicht.
 
+## Samples von der MPC
+
+- **Worker-Thread** (`std::thread`, startet am Ende des Konstruktors, endet im Destruktor): durchsucht zuerst die Laufwerke, danach prüft er alle 15 ms, ob etwas zu laden ist.
+- **Suche** (`SampleBrowser.h`): jedes Laufwerk unter `/media`, darin die Ordner `Expansions` und `samples` (Groß-/Kleinschreibung egal), rekursiv bis Tiefe 10. Aufgenommen wird jeder Ordner mit mindestens einer `.wav`-Datei. Grenzen: 4000 Ordner, 4000 Dateien pro Ordner, 200 000 Verzeichniseinträge insgesamt. Die Liste ist danach fest (`scanned_`). Für Tests ersetzt die Umgebungsvariable `DRUMGRID_MEDIA` den Pfad `/media`; `scripts/build.sh` setzt sie auf einen leeren Pfad, damit die SDK-Werkzeuge überall dieselben Parameter sehen.
+- **Regler** `snd_folder` / `snd_file` sind Float 0–1: Index = `round(Wert · (Anzahl − 1))`, Ordner 0 = Intern. Die Anzahl steht erst zur Laufzeit fest, deshalb keine Auswahlliste. Die Anzeige kommt aus `formatValue()`. Als Float erkennen die SDK-Werkzeuge sie nur, solange der Build keine Laufwerke sieht (bei Text-Anzeigen mit wenigen festen Werten würden sie sie für eine Auswahlliste halten).
+- **Ablauf:** Regler bewegt (Audio- oder UI-Thread) → `request_[lane]` = Ordner · 4096 + Datei (nur Atomics). Der Worker lädt, wenn der Wert 120 ms gleich bleibt, in ein neues `Sample` und legt es in `incoming_[lane]`. Der Audio-Thread übernimmt es am Blockanfang, stoppt die Stimmen der Lane, spielt es einmal an und gibt das alte über `retired_` an den Worker zurück, der es freigibt. Intern ist `kit_[lane]`, das nie freigegeben wird.
+- **Projekt:** Der Pfad pro Lane (`source_`, unter `sourceMutex_`) steht im Speicherformat (Version 3). Beim Laden setzt `loadExtraState()` Pfad-Aufträge; die vorher vom Framework wiederhergestellten Reglerstellungen werden verworfen, weil die Ordnerliste eine andere sein kann. Danach stellt der Worker die Regler auf die Stelle des Pfads (`resolveIndices`, `knobSyncPending_`).
+- Ein ThreadSanitizer-Lauf des Tests (`-fsanitize=thread`) ist sauber.
+
 ## Speicherformat
 
-Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGrids Zusatzblock: Magic `DRGD`, Version 2, 16 Längen (je 1 Byte), 16 × 16 `uint64_t` Bits, 16 × 16 × 64 Velocity-Bytes. Version 1 (DrumGrid 1.x: 16 `uint64_t`, 16 × 64 Velocities) wird als Pattern 1 geladen.
+Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGrids Zusatzblock: Magic `DRGD`, Version 3, 16 Längen (je 1 Byte), 16 × 16 `uint64_t` Bits, 16 × 16 × 64 Velocity-Bytes, dann pro Lane der Sample-Pfad (`uint16_t` Länge + Bytes, leer = Intern). Version 2 (ohne Pfade, alle Lanes Intern) und Version 1 (DrumGrid 1.x: 16 `uint64_t`, 16 × 64 Velocities) wird als Pattern 1 geladen.
 
 ## Versionsnummer
 
-`plugin.json` (`2.1.0`) und `info.version` in `DrumGrid.cpp` (`2100` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.1.0`. `scripts/build.sh` prüft das.
+`plugin.json` (`2.2.0`) und `info.version` in `DrumGrid.cpp` (`2200` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.2.0`. `scripts/build.sh` prüft das.
