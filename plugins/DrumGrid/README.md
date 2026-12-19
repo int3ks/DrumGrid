@@ -1,6 +1,6 @@
 # DrumGrid – Bedienungsanleitung
 
-DrumGrid ist ein Drum-Instrument-Plugin für die Akai MPC (gebaut und gedacht für die MPC Live III): 16 Drum-Sounds und ein eigener Step-Sequencer mit bis zu 64 Steps, der im Tempo der MPC läuft.
+DrumGrid ist eine Drum-Machine als Plugin für die Akai MPC (gebaut und gedacht für die MPC Live III): 16 Drum-Sounds, 16 Pattern mit je eigener Länge (1–64 Steps), und die 16 Pads als 8×8-Raster zum Programmieren. Im PLAY-Modus feuert jedes Pad ein Pattern ab, wie ein Drumloop auf einem Sampler-Pad.
 
 > **Testversion:** DrumGrid ist auf echter MPC-Hardware noch nicht getestet. Externe Plugins laufen ohne Schutz in der MPC; stürzt eines ab, stürzt die MPC mit ab. Speichere dein Projekt, bevor du es ausprobierst.
 
@@ -24,39 +24,113 @@ DrumGrid ist ein Drum-Instrument-Plugin für die Akai MPC (gebaut und gedacht f�
 
 Neue Version installieren: Projekt sichern, den alten Ordner durch den neuen ersetzen, Plugin auf der Spur neu laden (oder MPC neu starten).
 
-## Die Seiten auf dem Touchscreen
+## Die zwei Modi
 
-| Seite | Inhalt |
+Oben links auf der Seite **GRID** schaltest du zwischen **Edit** und **Play** um.
+
+### EDIT: Pattern bauen
+
+Das Raster rechts auf GRID zeigt das gewählte **Pattern**. Jede Zelle ist ein Step; antippen schaltet ihn ein oder aus (beim Einschalten hörst du den Sound). Mit MPE schalten auch die Pads die Zellen (siehe unten).
+
+Wie die 64 Zellen aufgeteilt sind, bestimmt **Layout**:
+
+| Layout | Raster | Bedeutung |
+|---|---|---|
+| **1x64** | 1 Lane × 64 Steps | alle 8 Zeilen gehören zur gewählten Lane |
+| **2x32** | 2 Lanes × 32 Steps | Zeilen 1–4: Lane, Zeilen 5–8: die nächste Lane |
+| **4x16** | 4 Lanes × 16 Steps | je 2 Zeilen pro Lane |
+| **8x8** | 8 Lanes × 8 Steps | jede Zeile eine Lane |
+
+- **Lane** wählt die oberste Lane; die weiteren folgen in der Reihenfolge der Sound-Liste (z.B. Kick, Snare, Clap, CHat). Die Lanes wechseln sich farblich ab (orange/türkis), der Streifen rechts vom Raster zeigt, welche Zeilen zusammengehören.
+- **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende sind dunkel und lassen sich nicht schalten.
+- **Page** blättert, wenn das Pattern länger ist als das Raster zeigt (z.B. 8x8 und 32 Steps: Page 1 = Steps 1–8, Page 2 = 9–16 …). Die Anzeige nennt die Steps der Seite.
+- **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
+- Die Lauflicht-Balken links und unter dem Raster zeigen, welcher Step gerade spielt.
+
+Während die MPC abspielt, läuft das gewählte Pattern im Edit-Modus im Takt mit, damit du hörst, was du baust. Bei gestoppter MPC ist es still.
+
+### PLAY: Pattern abfeuern
+
+Im Play-Modus startet **Pad 1–16 das Pattern 1–16**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM). Wie es läuft, bestimmt **Trigger**:
+
+| Trigger | Verhalten |
 |---|---|
-| **STEPS** | Lane (welcher Sound), Page (1–8, je 8 Steps), Length (16/32/64 Steps), Swing, Step 1–8 an/aus, Master. Oben rechts der Knopf **MPE** zu den MPE-Einstellungen |
-| **GRID** | Alle 64 Steps der gewählten Lane als 8×8-Raster mit Lauflicht, dazu die Pad-Einstellungen (siehe „Pads als 8×8-Raster“) |
-| **VELOCITY** | Anschlagstärke der 8 sichtbaren Steps der gewählten Lane |
-| **MIXER** | Lautstärke jeder Lane |
-| **TUNE** | Tonhöhe jeder Lane, ±12 Halbtöne |
-| **DECAY** | Ausklingzeit jeder Lane (100 % = ganzer Sound) |
-| **DRIVE** | Sättigung jeder Lane, 0 % = aus |
-| **FX** | Bus Drive (Sättigung der Summe), Bus Tone (Tiefpass der Summe, 20000 Hz = offen), Master |
+| **Fire** | spielt das Pattern einmal bis zum Ende; ein neuer Schlag auf dasselbe Pad startet es von vorn |
+| **Gate** | spielt (und wiederholt) das Pattern, solange das Pad gedrückt ist |
+| **Loop** | wiederholt das Pattern, bis dasselbe Pad noch einmal geschlagen wird |
 
-So baust du ein Pattern: Lane wählen, Page wählen, Steps antippen. Page 1 sind die Steps 1–8, Page 2 die Steps 9–16 und so weiter. Bei Length 16 werden nur die Pages 1–2 gespielt.
+**Voices** auf SETUP: **Mono** (Standard) – ein neues Pattern beendet das laufende, z.B. vom Refrain ins Fill-in. **Poly** – Pattern überlagern sich.
 
-Der Sequencer läuft, solange die MPC abspielt, und folgt ihrem Tempo und ihrer Position. Bei gestoppter MPC ist er still; die Sounds lassen sich dann trotzdem über MIDI anspielen.
+**Play Vel** auf SETUP: **On** macht die Pattern so laut, wie du das Pad schlägst; **Off** (Standard) spielt sie immer mit den gespeicherten Step-Velocities.
+
+Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song live über die Pads. **Playing** auf SETUP zeigt, welche Pattern gerade laufen.
+
+Pattern bearbeiten geht auch im Play-Modus: Pattern wählen und im Raster antippen.
+
+### Die Sounds direkt spielen
+
+Die 16 Noten oberhalb der Pattern-Pads (Standard: 52–67, also Pad-Bank B) spielen die 16 Sounds direkt, in beiden Modi.
+
+## SOUND: alles zu einer Lane
+
+**Sound** wählt die Lane, alle Regler darunter gelten für sie:
+
+| Regler | Wirkung |
+|---|---|
+| Level | Lautstärke |
+| Pan | Panorama (L100 … C … R100) |
+| Mute | Lane stumm |
+| Tune | Tonhöhe ±12 Halbtöne |
+| Decay | Ausklingzeit, 100 % = ganzer Sound |
+| Start | Startpunkt im Sample, 0–90 % |
+| Vel Sens | wie stark die Velocity die Lautstärke ändert (0 % = immer volle Lautstärke) |
+| Filter | Tiefpass, ganz rechts = Off |
+| Reso | Resonanz des Filters |
+| Drive | Sättigung, 0 % = aus |
+
+Jede Lane hat diese Werte auch als eigene Parameter (z.B. „Snare Lvl“), die sich automatisieren lassen.
+
+## SETUP
+
+| Einstellung | Wofür |
+|---|---|
+| Master | Gesamtlautstärke |
+| Bus Drive, Bus Tone | Sättigung und Tiefpass auf der Summe (Bus Tone 20000 Hz = offen) |
+| Voices, Play Vel | siehe PLAY |
+| Pad Note | Note, die Pad 1 sendet (Standard 36) |
+| Pad Order | `1 Bottom`: Pad 1 ist unten links (MPC-Standard). `1 Top`: Pad 1 ist oben links |
+| Pad Axes, Pad Flip | Richtung der Pad-Position bei MPE (siehe unten) |
+| Pad Bank | ohne MPE: welche zwei Raster-Zeilen die 16 Pads schalten |
+| Edit Vel | Velocity neuer Steps: `Pad` = Anschlagstärke (Antippen am Bildschirm = 100), sonst fester Wert |
+| Playing, Pad In, Pad XY | Anzeigen: laufende Pattern, letzter Pad-Anschlag und seine Position |
+
+## Pads als 8×8-Raster (EDIT)
+
+**Mit MPE (64 Zellen):** Jedes Pad steht für 2×2 Zellen des Rasters. Welche davon geschaltet wird, hängt davon ab, wo du das Pad triffst: oben links, oben rechts, unten links oder unten rechts. Die Pad-Reihen entsprechen den Raster-Reihen: die oberste Pad-Reihe schaltet die Zeilen 1–2, die unterste die Zeilen 7–8. Das gilt in jedem Layout, d.h. bei 2x32 schalten die oberen zwei Pad-Reihen die erste Lane, die unteren zwei die zweite.
+
+So schaltest du es ein (auf der MPC noch nicht getestet):
+1. Auf der Spur die MPE-Ausgabe einschalten (in den Spur-/Programm-Einstellungen der MPC).
+2. In DrumGrid auf GRID oben rechts **MPE** antippen und **MPE On** einschalten.
+3. Mode **Edit**, Pattern und Layout wählen, auf die Pads tippen.
+
+**Ohne MPE (16 Zellen):** Jedes Pad schaltet eine Zelle in den zwei Zeilen, die **Pad Bank** auswählt (Bank 1 = Zeilen 1–2, …). Die obere Pad-Reihe ist die linke Hälfte der ersten Zeile, die zweite die rechte Hälfte, und so weiter.
+
+**Einstellen, falls es nicht passt:** **Pad In** zeigt Note, MIDI-Kanal, erkanntes Pad und Viertel (z.B. `N48 C3 P13 TL`), **Pad XY** die Position (`B` = Pitch Bend −1 links … +1 rechts, `S` = Slide/CC 74, 0 unten … 1 oben). Mit **Pad Axes** (welcher Wert links/rechts ist) und **Pad Flip** (Richtung umdrehen) lässt sich das anpassen. Falls die MPC die Position relativ zum ersten Aufsetzen schickt (Bend beginnt dann immer bei 0), funktioniert die Viertel-Erkennung so nicht. Das zeigt *Pad XY* sofort, schreib mir dann die Werte.
+
+**Controller ohne MPE (z.B. Launchpad):** Im Edit-Modus und bei ausgeschaltetem MPE schalten Noten 36–99 auf MIDI-Kanal 16 direkt die 64 Zellen: je vier aufeinanderfolgende Noten gehören zu einem Pad (oben links, oben rechts, unten links, unten rechts), die Pads zählen von oben links zeilenweise.
+
+Für die Pad-Beleuchtung bietet das SDK keine Schnittstelle.
 
 ## Die Sounds
 
-| Lane | Note | | Lane | Note |
-|---|---|---|---|---|
-| 1 Kick | 36 (C1) | | 9 Rim | 44 |
-| 2 Snare | 37 | | 10 Shaker | 45 |
-| 3 Clap | 38 | | 11 Cowbell | 46 |
-| 4 CHat (Closed Hat) | 39 | | 12 Crash | 47 |
-| 5 OHat (Open Hat) | 40 | | 13 Ride | 48 |
-| 6 LTom | 41 | | 14 Conga | 49 |
-| 7 HTom | 42 | | 15 Bongo | 50 |
-| 8 Perc | 43 | | 16 Clave | 51 |
+| Lane | | Lane | | Lane | | Lane |
+|---|---|---|---|---|---|---|
+| 1 Kick | | 5 OHat (Open Hat) | | 9 Rim | | 13 Ride |
+| 2 Snare | | 6 LTom | | 10 Shaker | | 14 Conga |
+| 3 Clap | | 7 HTom | | 11 Cowbell | | 15 Bongo |
+| 4 CHat (Closed Hat) | | 8 Perc | | 12 Crash | | 16 Clave |
 
-Die Noten gelten im Pads-Modus „Play“ (Standard) und, ohne MPE, auf den MIDI-Kanälen 1–15. „Pad Note“ auf der GRID-Seite verschiebt die Belegung, falls die Pads andere Noten senden. Noten außerhalb von 36–51 wiederholen die Belegung alle 16 Halbtöne (52 = Kick usw.). Die Closed Hat würgt eine klingende Open Hat ab, wie bei einer echten Drum Machine.
-
-Die eingebauten Sounds sind eigene, 909-inspirierte Klänge, die beim Laden des Plugins erzeugt werden, keine Roland-Samples.
+Die Closed Hat würgt eine klingende Open Hat ab, wie bei einer echten Drum Machine. Die eingebauten Sounds sind eigene, 909-inspirierte Klänge, die beim Laden des Plugins erzeugt werden, keine Roland-Samples.
 
 ## Eigene Samples
 
@@ -73,44 +147,10 @@ snare = /media/az0/Samples/Snare 01.wav
 
 Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können überall hinzeigen, z.B. auf die interne Platte der MPC. Statt des Namens geht auch die Lane-Nummer (1–16).
 
-**`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht. Daraus kannst du ablesen, unter welchem Pfad deine Samples auf der MPC liegen.
+**`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht.
 
-Eine Auswahl der Samples direkt am MPC-Bildschirm gibt es noch nicht, sie ist der nächste Schritt.
+Eine Auswahl der Samples direkt am MPC-Bildschirm gibt es noch nicht.
 
-## Drive
+## Projekte aus Version 1.x
 
-Drive sättigt den Sound wie ein übersteuerter Mischpultkanal: Die Spitzen bleiben ungefähr gleich laut, der Rest wird dichter und bekommt mehr Obertöne. Kick und Snare werden davon spürbar fetter. **DRIVE** wirkt pro Lane, **Bus Drive** auf der Seite **FX** auf die ganze Summe. **Bus Tone** nimmt die Höhen der Summe weg (20000 Hz = aus).
-
-## Pads als 8×8-Raster (experimentell)
-
-Im Pads-Modus **„Steps“** (GRID-Seite) spielen die 16 Pads keine Sounds mehr, sondern schalten Steps der gewählten Lane. Beim Einschalten eines Steps hörst du den Sound kurz, die Anschlagstärke wird als Velocity gespeichert.
-
-**Mit MPE (64 Steps):** Jedes Pad steht für 2×2 Zellen des Rasters. Welche davon geschaltet wird, hängt davon ab, wo du das Pad triffst: oben links, oben rechts, unten links oder unten rechts. Das Raster liest sich wie Text von oben links (Step 1) nach unten rechts (Step 64). Die oberste Pad-Reihe schaltet die Steps 1–16, die unterste die Steps 49–64.
-
-So schaltest du es ein (auf der MPC noch nicht getestet):
-1. Auf der Spur die MPE-Ausgabe einschalten (in den Spur-/Programm-Einstellungen der MPC).
-2. In DrumGrid auf STEPS oben rechts **MPE** antippen und **MPE On** einschalten.
-3. Auf GRID **Pads = Steps** wählen, dann die Lane wählen und auf die Pads tippen.
-
-**Ohne MPE (16 Steps):** Pad 1–16 schaltet Step 1–16. Welche 16 Steps das sind, hängt von der gewählten Page ab: Page 1–2 sind die Steps 1–16, Page 3–4 die Steps 17–32 und so weiter.
-
-**Einstellen, falls es nicht passt:** Die beiden Anzeigen **Pad In** und **Pad XY** zeigen, was beim letzten Anschlag angekommen ist:
-- *Pad In*: Note, MIDI-Kanal, erkanntes Pad und Viertel, z.B. `N48 C3 P13 TL`.
-- *Pad XY*: die Position, `B` = Pitch Bend (−1 links … +1 rechts), `S` = Slide/CC 74 (0 unten … 1 oben).
-
-Damit lassen sich diese Einstellungen auf der GRID-Seite anpassen:
-
-| Einstellung | Wofür |
-|---|---|
-| Pad Note | Note, die Pad 1 sendet (Standard 36) |
-| Pad Order | `1 Bottom`: Pad 1 ist unten links (MPC-Standard). `1 Top`: Pad 1 ist oben links |
-| Pad Axes | Welcher Wert die Links/Rechts-Position ist: `X=Bend` (Standard) oder `X=Slide` |
-| Pad Flip | Links/rechts (`X`), oben/unten (`Y`) oder beides umdrehen |
-
-Wichtig für den ersten Test: Falls die MPC die Position relativ zum ersten Aufsetzen schickt (Bend beginnt dann immer bei 0), funktioniert die Viertel-Erkennung so nicht. Das zeigt *Pad XY* sofort, schreib mir dann die Werte.
-
-Das Lauflicht (Balken links und unter dem Raster) setzt DrumGrid, ohne die MPC zu benachrichtigen. Ob es sich auf dem Gerät bewegt, ist ebenfalls ein Testpunkt.
-
-**Controller ohne MPE (z.B. Launchpad):** Bei ausgeschaltetem MPE schalten Noten 36–99 auf MIDI-Kanal 16 direkt die 64 Steps: je vier aufeinanderfolgende Noten gehören zu einem Pad (oben links, oben rechts, unten links, unten rechts), die Pads zählen von oben links zeilenweise.
-
-Für die Pad-Beleuchtung bietet das SDK keine Schnittstelle.
+Ein mit DrumGrid 1.x gespeichertes Pattern wird beim Laden zu Pattern 1 (Länge 16, 32 oder 64 Steps, je nachdem, wie weit es benutzt war). Step-Velocities, Swing, Master, Bus Drive/Tone, die Pad-Einstellungen sowie Level, Tune, Decay und Drive der Lanes bleiben erhalten. Die alte Länge, Lane- und Seitenwahl und der Schalter „Pads“ (Play/Steps) gibt es nicht mehr; an seine Stelle tritt der Mode.

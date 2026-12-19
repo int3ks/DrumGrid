@@ -1,17 +1,18 @@
 # DrumGrid
 
-Drum-Instrument mit eigenem Step-Sequencer für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut mit dem offiziellen [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
+Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut mit dem offiziellen [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
 
 - 16 Lanes mit eingebautem, 909-inspiriertem Kit oder eigenen WAV-Samples
-- Step-Sequencer mit 16/32/64 Steps, Velocity pro Step und Swing, synchron zum Tempo der MPC
-- Level, Tune, Decay und Drive pro Lane, Bus Drive und Bus Tone auf der Summe
-- Experimentell: 16 Pads × 4 Viertel = 64 Steps (MPE), mit 8×8-Rasteransicht auf dem Touchscreen
+- 16 Pattern mit je eigener Länge (1–64 Steps), Velocity pro Step und Swing, im Tempo der MPC
+- **EDIT:** 8×8-Raster auf dem Touchscreen (antippbar) und auf den 16 MPCe-Pads (per MPE), aufgeteilt auf 1, 2, 4 oder 8 Lanes
+- **PLAY:** Pad 1–16 feuert Pattern 1–16 ab (Fire, Gate, Loop), wie ein Drumloop auf einem Sampler-Pad
+- Seite SOUND: Level, Pan, Mute, Tune, Decay, Start, Vel Sens, Filter, Reso und Drive der gewählten Lane; Bus Drive und Bus Tone auf der Summe
 
 **Bedienung und Installation:** [plugins/DrumGrid/README.md](plugins/DrumGrid/README.md). Diese Anleitung liegt auch jedem Release-Zip bei.
 
 ## Stand
 
-Version 1.2.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pad-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 2.0.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 
@@ -27,7 +28,7 @@ Voraussetzungen: Git, Bash, Python 3.9+, ein C++-Compiler (`c++`) für den Pad-T
 scripts/build.sh
 ```
 
-Das Skript prüft die Versionsnummern, klont das SDK (Tag `v1.2`) nach `.sdk/`, baut für ARM32, ARM64 und den eigenen Rechner, lässt den Validator, den Host-Simulator und den Pad-Test laufen und legt alles in `dist/` ab:
+Das Skript prüft die Versionsnummern, klont das SDK (Tag `v1.2`) nach `.sdk/`, baut für ARM32, ARM64 und den eigenen Rechner, macht das Raster antippbar (`scripts/patch_skin.py`), lässt Validator, Host-Simulator und den Pattern-Test laufen und legt alles in `dist/` ab:
 
 | Datei | Inhalt |
 |---|---|
@@ -42,11 +43,12 @@ plugins/DrumGrid/     das Plugin (wird ins SDK kopiert und gebaut)
   src/                C++-Quellcode
   Content/            wird in den Plugin-Ordner auf der MPC kopiert
   ui.json             Touchscreen-Seiten (erzeugt von art.py)
-  art.py, assets/     Grafiken der GRID-Seite
+  art.py, assets/     Grafiken der GRID-Seite (erzeugt auch ui.json)
   plugin.json         Metadaten (Name, Version, ID)
   README.md           Bedienungsanleitung
 scripts/build.sh      Build, Test, Paket
-tests/                Pad-/Raster-Test
+scripts/patch_skin.py Buttons über die Rasterzellen (nach dem Build)
+tests/                Pattern-/Raster-Test
 docs/TECHNIK.md       technische Notizen (Threads, Sequencer, Speicherformat)
 .github/workflows/    GitHub-Actions-Pipeline
 ```

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0
+Umbau nach dem ersten Eindruck auf der MPC: zwei Modi, 16 Pattern, anklickbares Raster, eine Sound-Seite pro Lane.
+
+- **Modus EDIT / PLAY** (Seite GRID). EDIT: Raster und Pads bearbeiten das gewählte Pattern. PLAY: Pad 1–16 feuert Pattern 1–16 ab, wie ein Drumloop auf einem Sampler-Pad.
+- **16 Pattern** mit je eigener Länge (1–64 Steps), z.B. 32 Steps für Strophe und Refrain, 8 Steps fürs Fill-in.
+- **Trigger** im PLAY-Modus: Fire (einmal bis zum Ende, neuer Schlag startet von vorn), Gate (läuft, solange das Pad gedrückt ist), Loop (läuft, bis das Pad noch einmal geschlagen wird). **Voices** Mono/Poly, **Play Vel** (Pad-Anschlag als Lautstärke).
+- **Layout** 1x64, 2x32, 4x16, 8x8: das 8×8-Raster zeigt 1, 2, 4 oder 8 Lanes; die MPE-Pads schalten alle 64 Zellen. Lanes wechseln sich farblich ab, Zellen hinter dem Pattern-Ende sind dunkel, **Page** blättert in langen Pattern.
+- **Raster antippbar:** Jede Zelle schaltet ihren Step beim Antippen (unsichtbare Buttons über den Zellen, siehe `scripts/patch_skin.py`).
+- **Seite SOUND:** Lane wählen, dann alle Einstellungen dieser Lane auf einer Seite: Level, Pan, Mute, Tune, Decay, Start, Vel Sens, Filter, Reso, Drive. Neu sind Pan, Mute, Start, Filter/Reso und Vel Sens.
+- **Seite SETUP:** Master, Bus Drive/Tone, Voices, Pad-Einstellungen, Anzeigen. Die alten Seiten STEPS, VELOCITY, MIXER, TUNE, DECAY, DRIVE und FX sind weg.
+- Die 16 Noten über den Pattern-Pads (Standard 52–67) spielen die Sounds direkt.
+- Projekte aus 1.x laden ihr Pattern als Pattern 1.
+- Test erweitert: Pattern, Layouts, Antippen, PLAY-Modus mit Timing, SOUND-Seite, Speichern/Laden.
+
 ## 1.2.0
 - **8×8-Pad-Raster (experimentell):** Neuer Pads-Modus „Steps“. Mit MPE sendet die MPC zu jedem Anschlag die Position auf dem Pad; DrumGrid erkennt daraus, welches Viertel getroffen wurde, sodass die 16 Pads 64 Steps der gewählten Lane schalten. Ohne MPE schaltet jedes Pad einen von 16 Steps.
 - Neue Seite **GRID**: alle 64 Steps der gewählten Lane als 8×8-Raster (2×2 Zellen pro Pad) mit Lauflicht, dazu die Pad-Einstellungen und zwei Monitore („Pad In“, „Pad XY“), die zeigen, was die MPC beim letzten Anschlag geschickt hat.

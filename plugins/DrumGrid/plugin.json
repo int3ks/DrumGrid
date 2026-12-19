@@ -1,7 +1,7 @@
 {
   "name": "DrumGrid",
   "manufacturer": "int3ks",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "ICD6",
@@ -10,7 +10,7 @@
   "category": "Drums",
   "file32": "VST/drumgrid-arm32.so",
   "file64": "VST/drumgrid-arm64.so",
-  "description": "16-lane tempo-synced 64-step drum sequencer: built-in 909-inspired kit, per-lane level/tune/decay/drive, bus drive, WAV samples and an 8x8 pad grid via MPE.",
+  "description": "Pattern drum machine: 16 sounds, 16 patterns up to 64 steps, pads as an MPE 8x8 step grid (EDIT) or pattern launcher (PLAY), tappable grid, per-lane sound page.",
   "author": "int3ks",
   "url": "https://github.com/int3ks/DrumGrid",
   "license": "MIT",

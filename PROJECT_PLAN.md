@@ -1,8 +1,8 @@
 # DrumGrid – Projektplan
 
-**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, bis zu 64 Steps, die 16 MPCe-Pads als 8×8-Raster wie bei einem Launchpad (64 Steps auf einen Blick), Samples direkt von der MPC-Platte.
+**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, 16 Pattern bis 64 Steps, die 16 MPCe-Pads als 8×8-Raster wie bei einem Launchpad (EDIT) oder als Pattern-Starter wie ein Sampler mit Drumloops (PLAY), Samples direkt von der MPC-Platte.
 
-**Stand:** Version 1.2.0, 18.12.2026
+**Stand:** Version 2.0.0, 19.12.2026
 
 ## Erledigt
 
@@ -19,16 +19,22 @@
 - [x] Pad-Modus „Steps“: 16 Pads × 4 Viertel per MPE-Position → 64 Steps; ohne MPE 16 Steps pro Bank
 - [x] GRID-Seite: 8×8-Ansicht der gewählten Lane, Lauflicht, Pad-Monitore, Einstellungen für Achsen/Richtung/Pad-Reihenfolge
 - [x] Automatischer Test der Pad-Logik (`tests/pad_grid_test.cpp`)
+- [x] 2.0: Modi EDIT/PLAY, 16 Pattern mit eigener Länge, Fire/Gate/Loop, Mono/Poly
+- [x] 2.0: Layouts 1x64/2x32/4x16/8x8, Raster antippbar (Buttons per `scripts/patch_skin.py`)
+- [x] 2.0: Seite SOUND (alle Einstellungen einer Lane), Pan/Mute/Start/Filter/Reso/Vel Sens pro Lane
 
 ## Nächste Schritte
 
-### 1. Erster Test auf der MPC Live III
+### 1. Test von 2.0 auf der MPC Live III
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
-- [ ] Touchscreen: Steps setzen, Seiten wechseln, Anzeige aktualisiert sich?
-- [ ] Sequencer mit MPC-Play: Timing, Swing, Längen 16/32/64
+- [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
+- [ ] Layout/Lane/Page/Pattern/Length wechseln: aktualisiert sich das Raster?
+- [ ] PLAY: Pad feuert Pattern; Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
+- [ ] EDIT mit MPC-Play: Pattern läuft im Takt, Swing, verschiedene Längen
+- [ ] SOUND: Lane wechseln, Regler zeigen die Werte der Lane
 - [ ] Welche Noten und Kanäle schicken die Pads an eine Plugin-Spur? (Noten 36–51 = Lanes)
-- [ ] `DrumGrid-Info.txt` lesen: Wo ist die interne Platte eingehängt, sieht das Plugin die Sample-Ordner?
-- [ ] Ein Sample per `samples.txt` von der internen Platte laden
+- [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
+- [ ] Ein Sample per `samples.txt` von der internen Platte laden, z.B. `kick = /media/MCP SATA/Expansions/…/Kick.wav`
 
 ### 2. MPCe-Pads als 8×8-Raster auf dem Gerät prüfen
 Gebaut ist es (1.2.0), getestet nur im Simulator. Auf der MPC:
@@ -40,7 +46,7 @@ Gebaut ist es (1.2.0), getestet nur im Simulator. Auf der MPC:
 - Pad-LEDs: Das SDK bietet keine Schnittstelle dafür, und die MPC verwirft MIDI vom Plugin. Nur weiterverfolgen, falls sich doch ein Weg findet.
 
 ### 3. Samples von der MPC-Platte auswählen
-Einen Zugriff auf den Sample-Browser der MPC bietet das SDK nicht. Das Plugin läuft aber ohne Sandbox und kann Dateien lesen, sobald wir den Pfad kennen (Schritt 1).
+Einen Zugriff auf den Sample-Browser der MPC bietet das SDK nicht. Das Plugin läuft aber ohne Sandbox und sieht die Laufwerke unter `/media` (interne Platte `/media/MCP SATA`, SD-Karte `/media/SdCard`), siehe Schritt 1. Ausgangspunkt für die Auswahl: die Ordner unter `/media/*/Expansions` und `/media/*/samples`.
 - [ ] Sample-Ordner konfigurierbar machen (z.B. in `samples.txt`)
 - [ ] Ordner beim Laden einlesen, pro Lane ein Auswahl-Parameter mit Dateinamen als Anzeige
 - [ ] Laden in einem Hintergrund-Thread, Austausch im Audio-Thread ohne Aussetzer

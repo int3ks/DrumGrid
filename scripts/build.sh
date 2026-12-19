@@ -66,6 +66,13 @@ mkdir -p "$SDK_DIR/plugins/DrumGrid"
 step "Building (native + arm32 + arm64, validator)"
 (cd "$SDK_DIR" && "$PY" tools/build.py plugins/DrumGrid)
 
+# The generator cannot make pictures touchable: put a tap button over every grid cell,
+# then check the patched skin again.
+step "Making the grid tappable"
+BUILT="$SDK_DIR/plugins/DrumGrid/build/int3ks - VST - DrumGrid"
+"$PY" "$ROOT/scripts/patch_skin.py" "$BUILT/Plugin Skins"
+(cd "$SDK_DIR" && "$PY" tools/validate.py "$BUILT" --params plugins/DrumGrid/build/params.json)
+
 # --- test ----------------------------------------------------------------------
 HOST_SIM="$SDK_DIR/.sdk-tools/host_sim"
 [[ -x "$HOST_SIM" ]] || HOST_SIM="$SDK_DIR/.sdk-tools/host_sim.exe"
@@ -74,7 +81,7 @@ NATIVE="$(ls "$SDK_DIR"/plugins/DrumGrid/build/native/drumgrid.* | head -n 1)"
 step "Host simulator test"
 "$HOST_SIM" "$NATIVE" test --seconds 3
 
-step "Pad grid test"
+step "Pattern and grid test"
 "${CXX:-c++}" -std=c++17 -O1 -I"$SDK_DIR/framework" "$ROOT/tests/pad_grid_test.cpp" -ldl -o "$SDK_DIR/.sdk-tools/pad_grid_test"
 "$SDK_DIR/.sdk-tools/pad_grid_test" "$NATIVE"
 
@@ -83,7 +90,8 @@ mkdir -p "$DIST"
 
 step "Rendering all 16 sounds to dist/sounds.wav"
 NOTES=""
-for i in $(seq 0 15); do NOTES+="${NOTES:+,}$((i)).0:$((36 + i)):120:0.1"; done
+# Notes 52..67 (Pad Note + 16 ..) play the 16 sounds directly.
+for i in $(seq 0 15); do NOTES+="${NOTES:+,}$((i)).0:$((52 + i)):120:0.1"; done
 "$HOST_SIM" "$NATIVE" render --notes "$NOTES" --seconds 17 --out "$DIST/sounds.wav"
 
 # --- package -----------------------------------------------------------------
