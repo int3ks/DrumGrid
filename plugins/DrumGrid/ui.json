@@ -10,8 +10,8 @@
           "widget": "switch"
         },
         {
-          "param": "Layout",
-          "widget": "switch"
+          "param": "Velocity",
+          "widget": "fader"
         },
         "empty",
         "empty",
@@ -21,8 +21,8 @@
           "overlay": "menu"
         },
         {
-          "param": "Lane",
-          "widget": "knob"
+          "param": "Layout",
+          "widget": "switch"
         },
         "empty",
         "empty",
@@ -31,7 +31,7 @@
           "widget": "knob"
         },
         {
-          "param": "Page",
+          "param": "Lane",
           "widget": "knob"
         },
         "empty",
@@ -41,8 +41,8 @@
           "widget": "knob"
         },
         {
-          "param": "Trigger",
-          "widget": "switch"
+          "param": "Page",
+          "widget": "knob"
         },
         "empty",
         "empty"
@@ -62,7 +62,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 1",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -71,7 +71,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 2",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -80,7 +80,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 3",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -89,7 +89,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 4",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -98,7 +98,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 5",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -107,7 +107,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 6",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -116,7 +116,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 7",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -125,7 +125,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 8",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -134,7 +134,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 9",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -143,7 +143,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 10",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -152,7 +152,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 11",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -161,7 +161,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 12",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -170,7 +170,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 13",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -179,7 +179,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 14",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -188,7 +188,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 15",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -197,7 +197,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 16",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -206,7 +206,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 17",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -215,7 +215,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 18",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -224,7 +224,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 19",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -233,7 +233,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 20",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -242,7 +242,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 21",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -251,7 +251,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 22",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -260,7 +260,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 23",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -269,7 +269,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 24",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -278,7 +278,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 25",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -287,7 +287,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 26",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -296,7 +296,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 27",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -305,7 +305,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 28",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -314,7 +314,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 29",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -323,7 +323,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 30",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -332,7 +332,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 31",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -341,7 +341,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 32",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -350,7 +350,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 33",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -359,7 +359,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 34",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -368,7 +368,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 35",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -377,7 +377,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 36",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -386,7 +386,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 37",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -395,7 +395,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 38",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -404,7 +404,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 39",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -413,7 +413,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 40",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -422,7 +422,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 41",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -431,7 +431,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 42",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -440,7 +440,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 43",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -449,7 +449,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 44",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -458,7 +458,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 45",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -467,7 +467,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 46",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -476,7 +476,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 47",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -485,7 +485,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 48",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -494,7 +494,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 49",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -503,7 +503,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 50",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -512,7 +512,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 51",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -521,7 +521,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 52",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -530,7 +530,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 53",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -539,7 +539,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 54",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -548,7 +548,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 55",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -557,7 +557,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 56",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -566,7 +566,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 57",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -575,7 +575,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 58",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -584,7 +584,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 59",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -593,7 +593,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 60",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell_beat.png",
@@ -602,7 +602,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 61",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -611,7 +611,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 62",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -620,7 +620,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 63",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "cell.png",
@@ -629,7 +629,7 @@
           "w": 60,
           "h": 60,
           "param": "Cell 64",
-          "frames": 6
+          "frames": 32
         },
         {
           "image": "play_row.png",
@@ -658,6 +658,49 @@
           "param": "Layout",
           "frames": 4
         }
+      ]
+    },
+    {
+      "name": "PATTERN",
+      "controls": [
+        {
+          "param": "Mode",
+          "widget": "switch"
+        },
+        {
+          "param": "Trigger",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Pattern",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Voices",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Length",
+          "widget": "knob"
+        },
+        {
+          "param": "Play Vel",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Playing",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty"
       ]
     },
     {
@@ -725,58 +768,31 @@
           "widget": "fader"
         },
         {
-          "param": "Pad Note",
+          "param": "Low Key",
           "widget": "knob"
         },
-        {
-          "param": "Pad Bank",
-          "widget": "knob"
-        },
-        {
-          "param": "Pad In",
-          "widget": "knob"
-        },
+        "empty",
+        "empty",
         {
           "param": "Bus Drive",
           "widget": "knob"
         },
         {
-          "param": "Pad Order",
-          "widget": "switch"
-        },
-        {
-          "param": "Edit Vel",
+          "param": "Note In",
           "widget": "knob"
         },
-        {
-          "param": "Pad XY",
-          "widget": "knob"
-        },
+        "empty",
+        "empty",
         {
           "param": "Bus Tone",
           "widget": "knob"
         },
-        {
-          "param": "Pad Axes",
-          "widget": "switch"
-        },
-        {
-          "param": "Play Vel",
-          "widget": "switch"
-        },
         "empty",
-        {
-          "param": "Voices",
-          "widget": "switch"
-        },
-        {
-          "param": "Pad Flip",
-          "widget": "switch"
-        },
-        {
-          "param": "Playing",
-          "widget": "knob"
-        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty"
       ]
     }

@@ -66,11 +66,12 @@ mkdir -p "$SDK_DIR/plugins/DrumGrid"
 step "Building (native + arm32 + arm64, validator)"
 (cd "$SDK_DIR" && "$PY" tools/build.py plugins/DrumGrid)
 
-# The generator cannot make pictures touchable: put a tap button over every grid cell,
-# then check the patched skin again.
-step "Making the grid tappable"
+# The generator cannot make pictures touchable: put a tap button over every grid cell and add
+# the PATTERN page pads, then check the patched skin again.
+step "Making the grid tappable, adding the pattern pads"
 BUILT="$SDK_DIR/plugins/DrumGrid/build/int3ks - VST - DrumGrid"
-"$PY" "$ROOT/scripts/patch_skin.py" "$BUILT/Plugin Skins"
+"$PY" "$ROOT/scripts/patch_skin.py" "$BUILT/Plugin Skins" "$PLUGIN_SRC/skin_buttons.json" \
+    "$SDK_DIR/plugins/DrumGrid/build/params.json"
 (cd "$SDK_DIR" && "$PY" tools/validate.py "$BUILT" --params plugins/DrumGrid/build/params.json)
 
 # --- test ----------------------------------------------------------------------
@@ -90,8 +91,8 @@ mkdir -p "$DIST"
 
 step "Rendering all 16 sounds to dist/sounds.wav"
 NOTES=""
-# Notes 52..67 (Pad Note + 16 ..) play the 16 sounds directly.
-for i in $(seq 0 15); do NOTES+="${NOTES:+,}$((i)).0:$((52 + i)):120:0.1"; done
+# Notes 20..35 (the 16 notes below Low Key C1) play the 16 sounds directly.
+for i in $(seq 0 15); do NOTES+="${NOTES:+,}$((i)).0:$((20 + i)):120:0.1"; done
 "$HOST_SIM" "$NATIVE" render --notes "$NOTES" --seconds 17 --out "$DIST/sounds.wav"
 
 # --- package -----------------------------------------------------------------

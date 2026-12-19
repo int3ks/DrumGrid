@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.0
+
+- **MPE und die Pad-Einstellungen sind entfernt** (Pad Note, Pad Order, Pad Axes, Pad Flip, Pad Bank, Edit Vel, Pad XY). Die MPC-Pads senden je nach Einstellung beliebige Noten; sie tun jetzt das, was ihre Note tut, wie eine Keyboard-Taste.
+- **Keyboard, weiße Tasten ab C1** (einstellbar mit **Low Key** auf SETUP): Im Mode **Edit** schaltet jede weiße Taste einen Step ein und aus, in der Reihenfolge des Rasters (C1 = 1, D1 = 2 … D2 = 9), mit der Anschlagstärke der Taste. Im Mode **Play** feuert sie Pattern 1–16 ab (C1 = Pattern 1 … D3 = Pattern 16). Schwarze Tasten tun nichts.
+- **Neuer Mode Select:** Die weißen Tasten wählen das Pattern zum Bearbeiten.
+- **Velocity-Regler** auf GRID neben dem Raster: gilt immer für den zuletzt eingeschalteten Step und ist die Velocity für Steps, die du am Bildschirm einschaltest.
+- **Velocity im Raster:** Eingeschaltete Zellen zeigen ihre Velocity in 8 Farbstufen (blass = leise, kräftig = laut).
+- **Neue Seite PATTERN** zwischen GRID und SOUND: die 16 Pattern als 4×4-Feld zum Antippen (Pattern 1 oben links), dazu Length, Trigger, Voices, Play Vel und Playing.
+- Die 16 Sounds spielst du jetzt mit den 16 Noten unter Low Key (bei C1: Noten 20–35).
+- **Note In** auf SETUP zeigt die letzte Note und was sie getan hat (z.B. `E1 Kick 3`, `E1 Pattern 3`).
+- Das Menü am Pattern-Regler listet jetzt die 16 Pattern.
+- Automation, die mit 2.0 auf Parametern hinter „Bus Tone“ aufgenommen wurde, zeigt nach dem Update auf andere Parameter.
+
 ## 2.0.0
 Umbau nach dem ersten Eindruck auf der MPC: zwei Modi, 16 Pattern, anklickbares Raster, eine Sound-Seite pro Lane.
 

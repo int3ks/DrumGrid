@@ -4,15 +4,15 @@ Drum-Machine für die **Akai MPC Live III** (und andere Standalone-MPCs), gebaut
 
 - 16 Lanes mit eingebautem, 909-inspiriertem Kit oder eigenen WAV-Samples
 - 16 Pattern mit je eigener Länge (1–64 Steps), Velocity pro Step und Swing, im Tempo der MPC
-- **EDIT:** 8×8-Raster auf dem Touchscreen (antippbar) und auf den 16 MPCe-Pads (per MPE), aufgeteilt auf 1, 2, 4 oder 8 Lanes
-- **PLAY:** Pad 1–16 feuert Pattern 1–16 ab (Fire, Gate, Loop), wie ein Drumloop auf einem Sampler-Pad
+- **EDIT:** 8×8-Raster auf dem Touchscreen (antippbar, Velocity farbig) und auf den weißen Tasten eines Keyboards ab C1, aufgeteilt auf 1, 2, 4 oder 8 Lanes
+- **PLAY:** weiße Taste 1–16 feuert Pattern 1–16 ab (Fire, Gate, Loop), wie ein Drumloop auf einem Sampler-Pad; Seite PATTERN mit 4×4-Pattern-Pads
 - Seite SOUND: Level, Pan, Mute, Tune, Decay, Start, Vel Sens, Filter, Reso und Drive der gewählten Lane; Bus Drive und Bus Tone auf der Summe
 
 **Bedienung und Installation:** [plugins/DrumGrid/README.md](plugins/DrumGrid/README.md). Diese Anleitung liegt auch jedem Release-Zip bei.
 
 ## Stand
 
-Version 2.0.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
+Version 2.1.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des SDK-Host-Simulators und den eigenen Pattern- und Raster-Test. **Auf echter MPC-Hardware ist DrumGrid noch nicht getestet.** Was als Nächstes ansteht, steht in [PROJECT_PLAN.md](PROJECT_PLAN.md), was sich geändert hat, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Test-Build auf die SD-Karte
 
@@ -22,7 +22,7 @@ Version 2.0.0 baut ohne Warnungen und besteht den Validator, alle Prüfungen des
 
 ## Selbst bauen
 
-Voraussetzungen: Git, Bash, Python 3.9+, ein C++-Compiler (`c++`) für den Pad-Test. Den Compiler (Zig) lädt das SDK beim ersten Build selbst herunter.
+Voraussetzungen: Git, Bash, Python 3.9+, ein C++-Compiler (`c++`) für den Pattern- und Raster-Test. Den Compiler (Zig) lädt das SDK beim ersten Build selbst herunter.
 
 ```bash
 scripts/build.sh

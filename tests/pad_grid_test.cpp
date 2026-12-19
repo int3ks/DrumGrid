@@ -1,12 +1,13 @@
-// pad_grid_test.cpp - checks DrumGrid's patterns, grid and pads through the real VST2 interface.
+// pad_grid_test.cpp - checks DrumGrid's patterns, grid and keys through the real VST2 interface.
 //
 //   c++ -std=c++17 -I<sdk>/framework tests/pad_grid_test.cpp -ldl -o pad_grid_test
 //   ./pad_grid_test <native drumgrid library>
 //
-// EDIT mode: MPE pad hits (per-note pitch bend = X, CC74 = Y, sent before the note-on, as the MPC
-// does), touchscreen taps (a tap on a lit cell writes 0, on a dark cell the maximum), layouts with several lanes,
-// pattern lengths and pages. PLAY mode: pads fire patterns (Fire, Gate, Loop; Mono and Poly) at the
-// right time. Also the SOUND page mirrors and saving/loading a project.
+// EDIT mode: white keys from Low Key (C1 = note 36) toggle the grid cells with their velocity,
+// "Velocity" edits the step changed last, touchscreen taps (a tap on a lit cell writes 0, on a dark
+// cell the maximum), velocity shades, layouts with several lanes, pattern lengths and pages.
+// SELECT mode: white keys select patterns. PLAY mode: white keys fire patterns (Fire, Gate, Loop;
+// Mono and Poly) at the right time. Also the SOUND page mirrors and saving/loading a project.
 //
 // The test host reports no transport, so the plugin runs at its fallback tempo of 120 BPM:
 // one step (a 16th note) is 5512.5 samples at 44.1 kHz.
@@ -40,8 +41,18 @@ int failures = 0;
 constexpr int kBlock = 128;
 constexpr double kStepFrames = 44100.0 * 60.0 / 120.0 / 4.0;   // 5512.5
 
-// Cell states (CellState in DrumGrid.cpp).
-constexpr int kOffA = 0, kOffB = 1, kOut = 2, kOnA = 3, kOnB = 4, kSetOn = 5;
+// Cell states (CellState in DrumGrid.cpp): "on" cells add the velocity level 0..7.
+constexpr int kOffA = 0, kOffB = 1, kOut = 2, kOnA = 16, kOnB = 24, kCellMax = 31;
+bool onA(int c) { return c >= kOnA && c < kOnB; }
+bool onB(int c) { return c >= kOnB && c <= kCellMax; }
+int level(int vel) { return std::min(7, (vel - 1) / 16); }
+
+// Note of white key k (0 = C1 = note 36, 1 = D1, ... 7 = C2).
+int whiteNote(int k)
+{
+    static const int kSemis[7] = {0, 2, 4, 5, 7, 9, 11};
+    return 36 + 12 * (k / 7) + kSemis[k % 7];
+}
 
 VstIntPtr hostCallback(AEffect*, VstInt32 opcode, VstInt32, VstIntPtr, void*, float)
 {
@@ -98,7 +109,7 @@ struct Plugin
     void setInt(const std::string& name, int v, int lo, int hi) { set(name, float(v - lo) / float(hi - lo)); }
     int getInt(const std::string& name, int lo, int hi) { return lo + int(std::lround(get(name) * float(hi - lo))); }
 
-    int cell(int n) { return getInt("Cell " + std::to_string(n), 0, kSetOn); }
+    int cell(int n) { return getInt("Cell " + std::to_string(n), 0, kCellMax); }
     // A tap, as the MPC's toggle button does it: 0 while lit (upper half), else the maximum.
     // The plugin shows the cell's real state again from the next block on.
     void tap(int n) { set("Cell " + std::to_string(n), get("Cell " + std::to_string(n)) >= 0.5f ? 0.0f : 1.0f); block(); }
@@ -109,8 +120,15 @@ struct Plugin
         for (int n = 1; n <= 64; ++n) c += cell(n) == state;
         return c;
     }
+    int countOn()
+    {
+        int c = 0;
+        for (int n = 1; n <= 64; ++n) c += cell(n) >= kOnA;
+        return c;
+    }
 
-    void mode(bool play) { set("Mode", play ? 1.0f : 0.0f); block(); }
+    enum { kEdit = 0, kPlay = 1, kSelect = 2 };
+    void mode(int m) { setInt("Mode", m, 0, 2); block(); }
     void layout(int choice) { setInt("Layout", choice, 0, 3); }
     void lane(int lane1) { setInt("Lane", lane1, 1, 16); }
     void pattern(int p1) { setInt("Pattern", p1, 1, 16); }
@@ -159,20 +177,18 @@ struct Plugin
     }
     void silence(int blocks = 400) { for (int b = 0; b < blocks; ++b) block(); }
 
-    // MPE pad hit on note channel ch (0-based): X/Y first, then the note.
-    void mpeHit(int ch, int note, float x, float y)
+    // A key press and release (channel 1).
+    void key(int note, int velocity = 100)
     {
-        const int bend = 8192 + static_cast<int>(x * 8000.0f);
-        const int cc74 = static_cast<int>((y + 1.0f) * 0.5f * 127.0f + 0.5f);
-        play({{0xE0 | ch, bend & 127, bend >> 7}, {0xB0 | ch, 74, cc74}, {0x90 | ch, note, 100}});
-        play({{0x80 | ch, note, 0}});
+        play({{0x90, note, velocity}});
+        play({{0x80, note, 0}});
     }
 
     // Clear the selected pattern's visible cells by tapping every lit one.
     void clearVisible()
     {
         for (int n = 1; n <= 64; ++n)
-            if (cell(n) == kOnA || cell(n) == kOnB) tap(n);
+            if (cell(n) >= kOnA) tap(n);
     }
 
     std::vector<char> saveState()
@@ -189,88 +205,99 @@ struct Plugin
     }
 };
 
-// Expected grid cell (1..64) for MPC pad number 1..16 (pad 1 bottom-left) and quadrant.
-int expectedCell(int padNumber, bool top, bool right)
-{
-    const int offset = padNumber - 1;
-    const int row = 3 - offset / 4;      // "1 Bottom": pad row 0 is the grid's bottom pad row
-    const int col = offset % 4;
-    return (row * 2 + (top ? 0 : 1)) * 8 + col * 2 + (right ? 1 : 0) + 1;
-}
-
 void testDefaults(Plugin& p)
 {
     CHECK(p.text("Mode") == "Edit", "default mode is \"%s\", expected Edit", p.text("Mode").c_str());
     CHECK(p.getInt("Length", 1, 64) == 16, "default length is not 16");
     CHECK(p.countCells(kOffA) == 16 && p.countCells(kOut) == 48,
           "1x64 with 16 steps: %d cells off, %d beyond the end (expected 16 and 48)", p.countCells(kOffA), p.countCells(kOut));
+    CHECK(p.text("Low Key") == "C1", "default Low Key is \"%s\", expected C1", p.text("Low Key").c_str());
+    CHECK(p.getInt("Velocity", 1, 127) == 100, "default Velocity is not 100");
 }
 
-void testMpePads(Plugin& p)
+void testKeys(Plugin& p)
 {
     p.length(64);
-    p.set("MPE On", 1.0f);
-    p.block();
-    std::map<int, int> hits;
-    int ch = 1;
-    for (int pad = 1; pad <= 16; ++pad)
-        for (int q = 0; q < 4; ++q)
-        {
-            const bool top = q < 2, right = (q % 2) == 1;
-            const int want = expectedCell(pad, top, right);
-            p.mpeHit(ch, 35 + pad, right ? 0.6f : -0.6f, top ? 0.6f : -0.6f);
-            ch = ch % 15 + 1;   // note channels 2..16 (0-based 1..15)
-            CHECK(p.cell(want) == kOnA, "MPE pad %d quadrant %d: cell %d shows %d, expected on", pad, q, want, p.cell(want));
-            ++hits[want];
-        }
-    CHECK(hits.size() == 64, "MPE: %zu distinct cells hit, expected 64", hits.size());
-    CHECK(p.countCells(kOnA) == 64, "MPE: %d cells on after all hits, expected 64", p.countCells(kOnA));
-
-    // Hitting a cell again turns it off; Pad In shows what arrived.
-    p.mpeHit(3, 48, -0.6f, 0.6f);   // pad 13 TL = cell 1
-    CHECK(p.cell(1) == kOffA, "second hit on pad 13 TL did not clear cell 1");
-    CHECK(p.text("Pad In").find("P13 TL") != std::string::npos, "Pad In shows \"%s\"", p.text("Pad In").c_str());
-
-    // Pad Flip X mirrors left/right.
+    // White keys from C1 toggle cells 1, 2, 3 ... with the key's velocity; D2 is cell 9.
+    for (int k = 0; k < 54; ++k)   // C1 .. G8 (note 127)
+    {
+        const int vel = 1 + (k * 37) % 127;
+        p.key(whiteNote(k), vel);
+        CHECK(p.cell(k + 1) == kOnA + level(vel), "white key %d (note %d, vel %d): cell %d shows %d, expected %d",
+              k, whiteNote(k), vel, k + 1, p.cell(k + 1), kOnA + level(vel));
+    }
+    CHECK(p.countOn() == 54, "%d cells on after 54 white keys, expected 54", p.countOn());
+    CHECK(whiteNote(8) == 50, "D2 should be note 50");
+    CHECK(p.text("Note In") == "G8 Kick 54", "Note In shows \"%s\", expected \"G8 Kick 54\"", p.text("Note In").c_str());
     p.clearVisible();
-    p.set("Pad Flip", 1.0f / 3.0f);   // "X"
-    p.mpeHit(1, 48, -0.6f, 0.6f);     // physically left -> treated as right
-    CHECK(p.cell(2) == kOnA, "Pad Flip X: expected cell 2 on");
-    p.set("Pad Flip", 0.0f);
-    p.clearVisible();
-    p.set("MPE On", 0.0f);
+
+    // A key that turns a step on sets Velocity; Velocity then changes that step.
+    p.key(50, 127);
+    CHECK(p.cell(9) == kOnA + 7, "D2 vel 127: cell 9 shows %d", p.cell(9));
+    CHECK(p.getInt("Velocity", 1, 127) == 127, "Velocity did not follow the key (%d)", p.getInt("Velocity", 1, 127));
+    p.setInt("Velocity", 20, 1, 127);
     p.block();
+    CHECK(p.cell(9) == kOnA + level(20), "Velocity 20: cell 9 shows %d, expected %d", p.cell(9), kOnA + level(20));
+    p.key(50, 64);
+    CHECK(p.cell(9) == kOffA, "D2 again: cell 9 should be off (%d)", p.cell(9));
+
+    // Black keys do nothing.
+    p.key(37);
+    CHECK(p.countOn() == 0, "black key C#1 changed the grid");
+    CHECK(p.text("Note In") == "C#1 -", "Note In shows \"%s\" after C#1", p.text("Note In").c_str());
+
+    // Low Key C2: note 48 is cell 1, note 36 plays the OHat sound (16 notes below C2 are the sounds).
+    p.setInt("Low Key", 3, 0, 4);
+    p.key(48);
+    CHECK(onA(p.cell(1)), "Low Key C2: note 48 did not toggle cell 1");
+    p.key(48);
+    p.key(36);
+    CHECK(p.text("Note In") == std::string("C1 OHat"), "Low Key C2, note 36: Note In shows \"%s\"", p.text("Note In").c_str());
+    CHECK(p.countOn() == 0, "sound notes changed the grid");
+    p.setInt("Low Key", 2, 0, 4);
+    p.length(16);
+    p.silence();
 }
 
 void testTaps(Plugin& p)
 {
-    // A tap on a dark cell writes the maximum (step on), on a lit cell 0 (step off).
+    // A tap on a dark cell writes the maximum (step on, with Velocity), on a lit cell 0 (step off).
+    p.setInt("Velocity", 100, 1, 127);
     p.tap(5);
-    CHECK(p.cell(5) == kOnA, "tap on dark cell 5: shows %d, expected on", p.cell(5));
+    CHECK(p.cell(5) == kOnA + level(100), "tap on dark cell 5: shows %d, expected on", p.cell(5));
+    p.setInt("Velocity", 127, 1, 127);
+    p.block();
+    CHECK(p.cell(5) == kOnA + 7, "Velocity 127 after the tap: cell 5 shows %d", p.cell(5));
     p.tap(5);
     CHECK(p.cell(5) == kOffA, "tap on lit cell 5: shows %d, expected off", p.cell(5));
+    p.setInt("Velocity", 1, 1, 127);
+    p.block();
+    CHECK(p.cell(5) == kOffA, "Velocity turned an off step back on");
     // Any value in the upper half switches on, the lower half off; the cell then shows its state.
-    p.setCell(6, float(kOnB) / kSetOn);
-    CHECK(p.cell(6) == kOnA, "writing 'on B' to cell 6: shows %d, expected on A", p.cell(6));
+    p.setCell(6, float(kOnB) / kCellMax);
+    CHECK(p.cell(6) == kOnA, "writing 'on B' to cell 6 (Velocity 1): shows %d, expected %d", p.cell(6), kOnA);
     p.setCell(6, 0.9f);
     CHECK(p.cell(6) == kOnA, "writing 0.9 to lit cell 6 changed it (%d)", p.cell(6));
-    p.setCell(6, float(kOut) / kSetOn);
-    CHECK(p.cell(6) == kOffA, "writing 'beyond' to cell 6: shows %d, expected off", p.cell(6));
+    p.setCell(6, 15.0f / kCellMax);
+    CHECK(p.cell(6) == kOffA, "writing 15 to cell 6: shows %d, expected off", p.cell(6));
+    p.setInt("Velocity", 100, 1, 127);
+    p.silence();
 }
 
 void testLayouts(Plugin& p)
 {
     // 2x32: rows 1-4 = Kick, rows 5-8 = Snare (colour B).
+    p.length(64);
     p.lane(1);
     p.layout(1);
     CHECK(p.text("Lane") == "Kick-Snare", "2x32 Lane shows \"%s\"", p.text("Lane").c_str());
     p.tap(33);
-    CHECK(p.cell(33) == kOnB, "2x32: cell 33 shows %d, expected on (colour B)", p.cell(33));
+    CHECK(onB(p.cell(33)), "2x32: cell 33 shows %d, expected on (colour B)", p.cell(33));
     CHECK(p.cell(1) == kOffA && p.cell(32) == kOffA, "2x32: Kick cells changed");
     p.layout(0);
     CHECK(p.cell(1) == kOffA, "1x64 Kick: cell 1 should be off");
     p.lane(2);
-    CHECK(p.cell(1) == kOnA, "1x64 Snare: step 1 (set in 2x32) is not on");
+    CHECK(onA(p.cell(1)), "1x64 Snare: step 1 (set in 2x32) is not on");
     p.tap(1);
     p.lane(1);
 
@@ -282,12 +309,13 @@ void testLayouts(Plugin& p)
     CHECK(p.cell(25) == kOffB, "8x8 page 2: CHat step 9 should be off (colour B), shows %d", p.cell(25));
     p.tap(25);                        // CHat step 9
     p.setInt("Page", 1, 1, 8);
-    CHECK(p.cell(25) == kOnB, "8x8 page 1: CHat step 1 should be on");
+    CHECK(onB(p.cell(25)), "8x8 page 1: CHat step 1 should be on");
     p.layout(0);
     p.lane(4);
-    CHECK(p.cell(1) == kOnA && p.cell(9) == kOnA, "1x64 CHat: steps 1 and 9 should be on");
+    CHECK(onA(p.cell(1)) && onA(p.cell(9)), "1x64 CHat: steps 1 and 9 should be on");
     p.clearVisible();
     p.lane(1);
+    p.length(16);
 }
 
 void testPatternsAndLength(Plugin& p)
@@ -301,8 +329,26 @@ void testPatternsAndLength(Plugin& p)
     p.tap(10);
     CHECK(p.cell(10) == kOut, "tap beyond the end changed cell 10 (%d)", p.cell(10));
     p.pattern(1);
-    CHECK(p.getInt("Length", 1, 64) == 64 && p.cell(1) == kOnA, "back on pattern 1: length or step lost");
+    CHECK(p.getInt("Length", 1, 64) == 16 && onA(p.cell(1)), "back on pattern 1: length or step lost");
+    // A new pattern: Velocity no longer edits the step tapped in the old one.
+    p.setInt("Velocity", 1, 1, 127);
+    p.block();
+    CHECK(p.cell(1) == kOnA + level(100), "Velocity changed a step after the pattern changed (%d)", p.cell(1));
+    p.setInt("Velocity", 100, 1, 127);
     p.tap(1);
+    p.silence();
+}
+
+void testSelectMode(Plugin& p)
+{
+    p.mode(Plugin::kSelect);
+    p.key(40);                                     // E1 = third white key
+    CHECK(p.text("Pattern") == "3", "Select: E1 selected pattern \"%s\", expected 3", p.text("Pattern").c_str());
+    CHECK(p.text("Note In") == "E1 Pattern 3", "Select: Note In shows \"%s\"", p.text("Note In").c_str());
+    CHECK(p.countOn() == 0, "Select: a key changed the grid");
+    p.key(36);
+    CHECK(p.text("Pattern") == "1", "Select: C1 selected pattern \"%s\", expected 1", p.text("Pattern").c_str());
+    p.mode(Plugin::kEdit);
 }
 
 void testPlayMode(Plugin& p)
@@ -316,12 +362,13 @@ void testPlayMode(Plugin& p)
     p.length(2);
     p.lane(1);
     p.tap(1);
-    p.mode(true);
+    p.mode(Plugin::kPlay);
     p.silence();          // let the sounds of the taps ring out
 
-    // Fire: pad 3 starts pattern 3; the snare comes two steps after the hit.
-    p.play({{0x90, 38, 100}});
-    CHECK(p.text("Playing") == "3", "Playing shows \"%s\" after pad 3, expected 3", p.text("Playing").c_str());
+    // Fire: E1 (third white key) starts pattern 3; the snare comes two steps after the hit.
+    p.play({{0x90, 40, 100}});
+    CHECK(p.text("Playing") == "3", "Playing shows \"%s\" after E1, expected 3", p.text("Playing").c_str());
+    CHECK(p.text("Note In") == "E1 Pattern 3", "PLAY: Note In shows \"%s\"", p.text("Note In").c_str());
     const long onset = p.firstSound(200) + kBlock;   // + the block that carried the note
     CHECK(std::fabs(double(onset) - 2.0 * kStepFrames) < 2.0 * kBlock,
           "Fire: snare at frame %ld, expected about %.0f", onset, 2.0 * kStepFrames);
@@ -329,50 +376,51 @@ void testPlayMode(Plugin& p)
     CHECK(p.text("Playing") == "-", "Fire: pattern 3 still playing after its 4 steps (\"%s\")", p.text("Playing").c_str());
 
     // Retrigger: a new hit restarts from the beginning.
-    p.play({{0x90, 38, 100}});
+    p.play({{0x90, 40, 100}});
     p.silence(int(3.0 * kStepFrames / kBlock));
-    p.play({{0x90, 38, 100}});
+    p.play({{0x90, 40, 100}});
     p.silence(int(3.0 * kStepFrames / kBlock));
     CHECK(p.text("Playing") == "3", "Fire: retriggered pattern stopped too early (\"%s\")", p.text("Playing").c_str());
     p.silence(int(1.5 * kStepFrames / kBlock));
     CHECK(p.text("Playing") == "-", "Fire: retriggered pattern did not end");
 
     // Mono: pattern 4 replaces pattern 3. Poly: both play.
-    p.play({{0x90, 38, 100}});
-    p.play({{0x90, 39, 100}});
+    p.play({{0x90, 40, 100}});
+    p.play({{0x90, 41, 100}});
     CHECK(p.text("Playing") == "4", "Mono: Playing shows \"%s\", expected 4", p.text("Playing").c_str());
     p.silence();
     p.set("Voices", 1.0f);
-    p.play({{0x90, 38, 100}});
-    p.play({{0x90, 39, 100}});
+    p.play({{0x90, 40, 100}});
+    p.play({{0x90, 41, 100}});
     CHECK(p.text("Playing") == "3 4", "Poly: Playing shows \"%s\", expected \"3 4\"", p.text("Playing").c_str());
     p.silence();
     p.set("Voices", 0.0f);
 
     // Gate: loops while held, stops on release.
     p.set("Trigger", 0.5f);
-    p.play({{0x90, 38, 100}});
+    p.play({{0x90, 40, 100}});
     p.silence(int(6.0 * kStepFrames / kBlock));
     CHECK(p.text("Playing") == "3", "Gate: held pattern stopped (\"%s\")", p.text("Playing").c_str());
-    p.play({{0x80, 38, 0}});
+    p.play({{0x80, 40, 0}});
     CHECK(p.text("Playing") == "-", "Gate: pattern still playing after release");
 
-    // Loop: loops until the pad is hit again.
+    // Loop: loops until the key is hit again.
     p.set("Trigger", 1.0f);
-    p.play({{0x90, 38, 100}});
-    p.play({{0x80, 38, 0}});
+    p.play({{0x90, 40, 100}});
+    p.play({{0x80, 40, 0}});
     p.silence(int(9.0 * kStepFrames / kBlock));
     CHECK(p.text("Playing") == "3", "Loop: pattern stopped by itself (\"%s\")", p.text("Playing").c_str());
-    p.play({{0x90, 38, 100}});
+    p.play({{0x90, 40, 100}});
     CHECK(p.text("Playing") == "-", "Loop: second hit did not stop it");
     p.set("Trigger", 0.0f);
 
-    // The next 16 notes play the sounds directly.
+    // The 16 notes below Low Key play the sounds directly.
     p.silence();
     CHECK(p.firstSound(5) < 0, "not silent before the sound check");
-    p.play({{0x90, 36 + 16, 120}});
-    CHECK(p.firstSound(20) >= 0, "note 52 (Kick sound) made no sound");
-    p.mode(false);
+    p.play({{0x90, 20, 120}});
+    CHECK(p.firstSound(20) >= 0, "note 20 (Kick sound) made no sound");
+    CHECK(p.text("Note In") == "G#-1 Kick", "Note In shows \"%s\" for note 20", p.text("Note In").c_str());
+    p.mode(Plugin::kEdit);
     p.silence();
 }
 
@@ -394,28 +442,11 @@ void testSoundPage(Plugin& p)
     // Mute silences the lane (after the level has faded out).
     p.set("Mute", 1.0f);
     p.silence(100);
-    p.play({{0x90, 52, 120}});
+    p.play({{0x90, 20, 120}});
     CHECK(p.firstSound(20) < 0, "muted Kick made a sound");
     p.set("Mute", 0.0f);
     p.set("Pan", 0.5f);
     p.silence();
-}
-
-void testNoMpePads(Plugin& p)
-{
-    // Without MPE pad 13 (top-left) toggles cell 1 of bank 1, cell 17 of bank 2.
-    p.pattern(1);
-    p.lane(1);
-    p.play({{0x90, 48, 100}});
-    CHECK(p.cell(1) == kOnA, "no MPE: pad 13 should toggle cell 1");
-    p.setInt("Pad Bank", 2, 1, 4);
-    p.play({{0x90, 48, 100}});
-    CHECK(p.cell(17) == kOnA, "no MPE, bank 2: pad 13 should toggle cell 17");
-    p.setInt("Pad Bank", 1, 1, 4);
-    // Channel 16 convention: pad 2 bottom-right -> cell 12.
-    p.play({{0x9F, 36 + 4 + 3, 100}});
-    CHECK(p.cell(12) == kOnA, "channel 16: note 43 should toggle cell 12");
-    p.clearVisible();
 }
 
 void testState(Plugin& p, const char* path)
@@ -428,10 +459,10 @@ void testState(Plugin& p, const char* path)
     CHECK(q.text("Pattern") == "3", "loaded Pattern is \"%s\", expected 3", q.text("Pattern").c_str());
     CHECK(q.getInt("Length", 1, 64) == 4, "loaded pattern 3 length %d, expected 4", q.getInt("Length", 1, 64));
     q.lane(2);
-    CHECK(q.cell(3) == kOnA && q.countCells(kOnA) == 1, "loaded pattern 3: Snare step 3 missing or extra steps");
+    CHECK(onA(q.cell(3)) && q.countOn() == 1, "loaded pattern 3: Snare step 3 missing or extra steps");
     q.pattern(4);
     q.lane(1);
-    CHECK(q.getInt("Length", 1, 64) == 2 && q.cell(1) == kOnA, "loaded pattern 4 wrong");
+    CHECK(q.getInt("Length", 1, 64) == 2 && onA(q.cell(1)), "loaded pattern 4 wrong");
     p.pattern(1);
 }
 } // namespace
@@ -442,13 +473,13 @@ int main(int argc, char** argv)
     Plugin p(argv[1]);
 
     testDefaults(p);
-    testMpePads(p);
+    testKeys(p);
     testTaps(p);
     testLayouts(p);
     testPatternsAndLength(p);
+    testSelectMode(p);
     testPlayMode(p);
     testSoundPage(p);
-    testNoMpePads(p);
     testState(p, argv[1]);
 
     if (failures == 0) std::printf("pattern and grid test: all checks passed\n");

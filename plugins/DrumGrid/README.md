@@ -1,6 +1,6 @@
 # DrumGrid – Bedienungsanleitung
 
-DrumGrid ist eine Drum-Machine als Plugin für die Akai MPC (gebaut und gedacht für die MPC Live III): 16 Drum-Sounds, 16 Pattern mit je eigener Länge (1–64 Steps), und die 16 Pads als 8×8-Raster zum Programmieren. Im PLAY-Modus feuert jedes Pad ein Pattern ab, wie ein Drumloop auf einem Sampler-Pad.
+DrumGrid ist eine Drum-Machine als Plugin für die Akai MPC (gebaut und gedacht für die MPC Live III): 16 Drum-Sounds und 16 Pattern mit je eigener Länge (1–64 Steps). Programmiert wird im 8×8-Raster am Bildschirm oder mit den weißen Tasten eines Keyboards. Im PLAY-Modus feuert jede Taste ein Pattern ab, wie ein Drumloop auf einem Sampler-Pad.
 
 > **Testversion:** DrumGrid ist auf echter MPC-Hardware noch nicht getestet. Externe Plugins laufen ohne Schutz in der MPC; stürzt eines ab, stürzt die MPC mit ab. Speichere dein Projekt, bevor du es ausprobierst.
 
@@ -24,13 +24,41 @@ DrumGrid ist eine Drum-Machine als Plugin für die Akai MPC (gebaut und gedacht 
 
 Neue Version installieren: Projekt sichern, den alten Ordner durch den neuen ersetzen, Plugin auf der Spur neu laden (oder MPC neu starten).
 
-## Die zwei Modi
+## Die Seiten
 
-Oben links auf der Seite **GRID** schaltest du zwischen **Edit** und **Play** um.
+Unten wählst du zwischen vier Seiten:
+
+- **GRID:** Pattern bauen (Raster und Velocity)
+- **PATTERN:** Pattern wählen und abfeuern
+- **SOUND:** alle Regler einer Lane
+- **SETUP:** Summe, Tastatur und Anzeigen
+
+## Die drei Modi
+
+**Mode** (oben links auf GRID und PATTERN) bestimmt, was eine Taste auf dem Keyboard tut:
+
+| Mode | Weiße Tasten ab C1 |
+|---|---|
+| **Edit** | schalten Steps im Raster ein und aus |
+| **Play** | feuern Pattern 1–16 ab |
+| **Select** | wählen Pattern 1–16 zum Bearbeiten |
+
+Es zählen nur die **weißen Tasten**, ab **Low Key** (SETUP, Standard **C1** = Note 36): C1 ist die erste, D1 die zweite, E1 die dritte … C2 die achte, D2 die neunte. Schwarze Tasten tun nichts. Liegt dein Keyboard anders, transponierst du es oder stellst **Low Key** um (C-1, C0, C1, C2, C3).
+
+Die Pads der MPC senden Noten wie ein Keyboard. Sie tun also, was ihre Note tut: Ein Pad auf Note 40 (E1) schaltet im Edit-Modus den dritten Step und feuert im Play-Modus Pattern 3. Welche Note ein Pad sendet, stellst du in der MPC ein. Was zuletzt ankam, zeigt **Note In** auf SETUP.
 
 ### EDIT: Pattern bauen
 
-Das Raster rechts auf GRID zeigt das gewählte **Pattern**. Jede Zelle ist ein Step; antippen schaltet ihn ein oder aus (beim Einschalten hörst du den Sound). Mit MPE schalten auch die Pads die Zellen (siehe unten).
+Das Raster rechts auf GRID zeigt das gewählte **Pattern**. Steps schaltest du auf zwei Wegen:
+
+- **Am Bildschirm:** Zelle antippen schaltet den Step ein (mit dem Wert von **Velocity**) oder aus.
+- **Mit dem Keyboard:** Die weißen Tasten ab C1 schalten die Zellen in Lese-Reihenfolge (von links oben zeilenweise), mit der Anschlagstärke der Taste. Noch einmal dieselbe Taste schaltet den Step wieder aus.
+
+Beim Einschalten hörst du den Sound.
+
+**Velocity** (neben dem Raster) gilt immer für den **zuletzt eingeschalteten Step**: Nach einem Tastenanschlag zeigt sie dessen Anschlagstärke, und wenn du sie drehst, änderst du diesen Step. Für Steps, die du am Bildschirm einschaltest, ist sie zugleich die Velocity. Wechselst du das Pattern, ändert sie keinen Step mehr, bis du wieder einen einschaltest.
+
+Die Farbe einer Zelle zeigt die Velocity: blass = leise, kräftig = laut (8 Stufen).
 
 Wie die 64 Zellen aufgeteilt sind, bestimmt **Layout**:
 
@@ -41,35 +69,43 @@ Wie die 64 Zellen aufgeteilt sind, bestimmt **Layout**:
 | **4x16** | 4 Lanes × 16 Steps | je 2 Zeilen pro Lane |
 | **8x8** | 8 Lanes × 8 Steps | jede Zeile eine Lane |
 
+Die Keyboard-Tasten folgen dem Raster: Bei 2x32 sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 folgen die der unteren.
+
 - **Lane** wählt die oberste Lane; die weiteren folgen in der Reihenfolge der Sound-Liste (z.B. Kick, Snare, Clap, CHat). Die Lanes wechseln sich farblich ab (orange/türkis), der Streifen rechts vom Raster zeigt, welche Zeilen zusammengehören.
 - **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende sind dunkel und lassen sich nicht schalten.
-- **Page** blättert, wenn das Pattern länger ist als das Raster zeigt (z.B. 8x8 und 32 Steps: Page 1 = Steps 1–8, Page 2 = 9–16 …). Die Anzeige nennt die Steps der Seite.
+- **Page** blättert, wenn das Pattern länger ist, als das Raster pro Lane zeigt. Beispiel: Layout 2x32 und ein Pattern mit 64 Steps: Page 1 zeigt die Steps 1–32, Page 2 die Steps 33–64. Bei 1x64 gibt es nur eine Seite. Die Anzeige nennt die Steps der Seite.
 - **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
 - Die Lauflicht-Balken links und unter dem Raster zeigen, welcher Step gerade spielt.
 
 Während die MPC abspielt, läuft das gewählte Pattern im Edit-Modus im Takt mit, damit du hörst, was du baust. Bei gestoppter MPC ist es still.
 
+### PATTERN: wählen und abfeuern
+
+Rechts auf PATTERN liegen die 16 Pattern als 4×4-Feld, Pattern 1 oben links. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel** und **Playing** (welche Pattern gerade laufen).
+
+Mit dem Keyboard wählst du ein Pattern im Mode **Select**: C1 = Pattern 1, D1 = Pattern 2 … D3 = Pattern 16.
+
 ### PLAY: Pattern abfeuern
 
-Im Play-Modus startet **Pad 1–16 das Pattern 1–16**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM). Wie es läuft, bestimmt **Trigger**:
+Im Play-Modus startet die **weiße Taste n ab C1 das Pattern n** (C1 = 1, D1 = 2 … C2 = 8, D2 = 9 … D3 = 16), sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM). Wie es läuft, bestimmt **Trigger**:
 
 | Trigger | Verhalten |
 |---|---|
-| **Fire** | spielt das Pattern einmal bis zum Ende; ein neuer Schlag auf dasselbe Pad startet es von vorn |
-| **Gate** | spielt (und wiederholt) das Pattern, solange das Pad gedrückt ist |
-| **Loop** | wiederholt das Pattern, bis dasselbe Pad noch einmal geschlagen wird |
+| **Fire** | spielt das Pattern einmal bis zum Ende; ein neuer Anschlag derselben Taste startet es von vorn |
+| **Gate** | spielt (und wiederholt) das Pattern, solange die Taste gedrückt ist |
+| **Loop** | wiederholt das Pattern, bis dieselbe Taste noch einmal angeschlagen wird |
 
-**Voices** auf SETUP: **Mono** (Standard) – ein neues Pattern beendet das laufende, z.B. vom Refrain ins Fill-in. **Poly** – Pattern überlagern sich.
+**Voices:** **Mono** (Standard) – ein neues Pattern beendet das laufende, z.B. vom Refrain ins Fill-in. **Poly** – Pattern überlagern sich.
 
-**Play Vel** auf SETUP: **On** macht die Pattern so laut, wie du das Pad schlägst; **Off** (Standard) spielt sie immer mit den gespeicherten Step-Velocities.
+**Play Vel:** **On** macht die Pattern so laut, wie du die Taste anschlägst; **Off** (Standard) spielt sie immer mit den gespeicherten Step-Velocities.
 
-Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song live über die Pads. **Playing** auf SETUP zeigt, welche Pattern gerade laufen.
+Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song live über C1, D1 und E1.
 
-Pattern bearbeiten geht auch im Play-Modus: Pattern wählen und im Raster antippen.
+Pattern bearbeiten geht auch im Play-Modus: Pattern auf PATTERN antippen und im Raster antippen.
 
 ### Die Sounds direkt spielen
 
-Die 16 Noten oberhalb der Pattern-Pads (Standard: 52–67, also Pad-Bank B) spielen die 16 Sounds direkt, in beiden Modi.
+Die 16 Noten direkt unter **Low Key** spielen die 16 Sounds, in jedem Modus. Bei Low Key C1 sind das die Noten 20–35 (G#-1 bis B0): Note 20 = Kick, 21 = Snare … 35 = Clave.
 
 ## SOUND: alles zu einer Lane
 
@@ -96,30 +132,8 @@ Jede Lane hat diese Werte auch als eigene Parameter (z.B. „Snare Lvl“), die 
 |---|---|
 | Master | Gesamtlautstärke |
 | Bus Drive, Bus Tone | Sättigung und Tiefpass auf der Summe (Bus Tone 20000 Hz = offen) |
-| Voices, Play Vel | siehe PLAY |
-| Pad Note | Note, die Pad 1 sendet (Standard 36) |
-| Pad Order | `1 Bottom`: Pad 1 ist unten links (MPC-Standard). `1 Top`: Pad 1 ist oben links |
-| Pad Axes, Pad Flip | Richtung der Pad-Position bei MPE (siehe unten) |
-| Pad Bank | ohne MPE: welche zwei Raster-Zeilen die 16 Pads schalten |
-| Edit Vel | Velocity neuer Steps: `Pad` = Anschlagstärke (Antippen am Bildschirm = 100), sonst fester Wert |
-| Playing, Pad In, Pad XY | Anzeigen: laufende Pattern, letzter Pad-Anschlag und seine Position |
-
-## Pads als 8×8-Raster (EDIT)
-
-**Mit MPE (64 Zellen):** Jedes Pad steht für 2×2 Zellen des Rasters. Welche davon geschaltet wird, hängt davon ab, wo du das Pad triffst: oben links, oben rechts, unten links oder unten rechts. Die Pad-Reihen entsprechen den Raster-Reihen: die oberste Pad-Reihe schaltet die Zeilen 1–2, die unterste die Zeilen 7–8. Das gilt in jedem Layout, d.h. bei 2x32 schalten die oberen zwei Pad-Reihen die erste Lane, die unteren zwei die zweite.
-
-So schaltest du es ein (auf der MPC noch nicht getestet):
-1. Auf der Spur die MPE-Ausgabe einschalten (in den Spur-/Programm-Einstellungen der MPC).
-2. In DrumGrid auf GRID oben rechts **MPE** antippen und **MPE On** einschalten.
-3. Mode **Edit**, Pattern und Layout wählen, auf die Pads tippen.
-
-**Ohne MPE (16 Zellen):** Jedes Pad schaltet eine Zelle in den zwei Zeilen, die **Pad Bank** auswählt (Bank 1 = Zeilen 1–2, …). Die obere Pad-Reihe ist die linke Hälfte der ersten Zeile, die zweite die rechte Hälfte, und so weiter.
-
-**Einstellen, falls es nicht passt:** **Pad In** zeigt Note, MIDI-Kanal, erkanntes Pad und Viertel (z.B. `N48 C3 P13 TL`), **Pad XY** die Position (`B` = Pitch Bend −1 links … +1 rechts, `S` = Slide/CC 74, 0 unten … 1 oben). Mit **Pad Axes** (welcher Wert links/rechts ist) und **Pad Flip** (Richtung umdrehen) lässt sich das anpassen. Falls die MPC die Position relativ zum ersten Aufsetzen schickt (Bend beginnt dann immer bei 0), funktioniert die Viertel-Erkennung so nicht. Das zeigt *Pad XY* sofort, schreib mir dann die Werte.
-
-**Controller ohne MPE (z.B. Launchpad):** Im Edit-Modus und bei ausgeschaltetem MPE schalten Noten 36–99 auf MIDI-Kanal 16 direkt die 64 Zellen: je vier aufeinanderfolgende Noten gehören zu einem Pad (oben links, oben rechts, unten links, unten rechts), die Pads zählen von oben links zeilenweise.
-
-Für die Pad-Beleuchtung bietet das SDK keine Schnittstelle.
+| Low Key | erste weiße Taste: C-1, C0, **C1** (Standard, Note 36), C2 oder C3 |
+| Note In | Anzeige: die letzte Note und was sie getan hat, z.B. `E1 Kick 3` (Step 3 der Kick), `E1 Pattern 3`, `G#-1 Kick` (Sound gespielt), `C#1 -` (nichts), `A3 past end` (Zelle hinter dem Pattern-Ende) |
 
 ## Die Sounds
 
@@ -151,6 +165,10 @@ Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können ü
 
 Eine Auswahl der Samples direkt am MPC-Bildschirm gibt es noch nicht.
 
+## Projekte aus Version 2.0
+
+Pattern und Sounds bleiben erhalten. Die Pad- und MPE-Einstellungen (Pad Note, Pad Order, Pad Axes, Pad Flip, Pad Bank, Edit Vel) gibt es nicht mehr; an ihre Stelle treten **Low Key** und **Velocity**.
+
 ## Projekte aus Version 1.x
 
-Ein mit DrumGrid 1.x gespeichertes Pattern wird beim Laden zu Pattern 1 (Länge 16, 32 oder 64 Steps, je nachdem, wie weit es benutzt war). Step-Velocities, Swing, Master, Bus Drive/Tone, die Pad-Einstellungen sowie Level, Tune, Decay und Drive der Lanes bleiben erhalten. Die alte Länge, Lane- und Seitenwahl und der Schalter „Pads“ (Play/Steps) gibt es nicht mehr; an seine Stelle tritt der Mode.
+Ein mit DrumGrid 1.x gespeichertes Pattern wird beim Laden zu Pattern 1 (Länge 16, 32 oder 64 Steps, je nachdem, wie weit es benutzt war). Step-Velocities, Swing, Master, Bus Drive/Tone sowie Level, Tune, Decay und Drive der Lanes bleiben erhalten. Die alte Länge, Lane- und Seitenwahl und der Schalter „Pads“ (Play/Steps) gibt es nicht mehr; an seine Stelle tritt der Mode.

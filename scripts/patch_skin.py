@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Make DrumGrid's touchscreen grid tappable.
+"""Make DrumGrid's touchscreen grid tappable and add the PATTERN page pads.
 
-    python3 scripts/patch_skin.py "<built plugin folder>/Plugin Skins"
+    python3 scripts/patch_skin.py "<built plugin folder>/Plugin Skins" <skin_buttons.json> <params.json>
 
 The SDK's generator (gen_ui.py) turns the grid cells in ui.json into pictures, and pictures take
 no touches. This script adds, after the build, an invisible toggle button (the kit's transparent
@@ -9,6 +9,13 @@ hit_area.png) over every grid cell picture, bound to the same "Cell n" parameter
 such a button while its parameter is in the upper half of its range, and a tap writes the other
 end: 0 on a lit cell (step off), the maximum on a dark one (step on). See CellState in
 src/DrumGrid.cpp.
+
+It also adds the buttons listed in skin_buttons.json (written by art.py) to the page they name:
+the 16 PATTERN pads, a radio group bound to "Pattern". A radio group needs replacementStrings for
+its parameter (one text per button). The generator writes them only for parameters the SDK tools
+take for choices, and they take "Pattern" (choices "1".."16") for a number, so skin_buttons.json
+lists them under "strings" and they are added here. params.json (from the build) turns a
+parameter's name into its index.
 
 TUI.json has objects with two "version" keys (overlay widgets), which ordinary JSON tools would
 merge, so the file is read and written as ordered key/value pairs. Running the script twice
@@ -58,10 +65,11 @@ def obj(*pairs):
     return Pairs(pairs)
 
 
-def tap_button(name, handle, bounds):
-    """An invisible toggle button: the shape gen_ui.py uses for its own hit areas."""
-    data = obj(("version", 2), ("onImage", HIT_IMAGE), ("offImage", HIT_IMAGE), ("buttonId", 1),
-               ("numButtonsInGroup", 1), ("handleName", "Data"), ("gestureBehaviour", "Instant"))
+def tap_button(name, handle, bounds, on_image=HIT_IMAGE, off_image=HIT_IMAGE, button_id=1, group=1):
+    """A button bound to one parameter, the shape gen_ui.py uses for its own buttons. With the
+    defaults: an invisible toggle (the kit's transparent hit area)."""
+    data = obj(("version", 2), ("onImage", on_image), ("offImage", off_image), ("buttonId", button_id),
+               ("numButtonsInGroup", group), ("handleName", "Data"), ("gestureBehaviour", "Instant"))
     return obj(
         ("version", 2),
         ("componentData", obj(("version", 1), ("name", name), ("type", "Button"), ("data", data))),
@@ -94,14 +102,50 @@ def patch_children(children):
     return len(added)
 
 
+def add_buttons(tui, spec, params, skin_dir):
+    """Add the buttons of skin_buttons.json to their page. Returns the count, or an error text."""
+    tab = next((t for t in tui.get("pageData").get("tabs") if t.get("tabName") == spec["tab"]), None)
+    if tab is None:
+        return "no page named %s" % spec["tab"]
+    children = tab.get("componentDefinition").get("componentsData")
+    existing = {e.get("componentData").get("name") for e in children if isinstance(e, Pairs)}
+    index = {p["name"]: p["index"] for p in params["params"]}
+    added = 0
+    strings = tui.get("pageData").get("replacementStrings")
+    have = {r.get("key") for r in strings}
+    for name, texts in spec.get("strings", {}).items():
+        if name not in index:
+            return "no parameter named %s" % name
+        key = "Parameter %d" % index[name]
+        if key not in have:
+            strings.append(obj(("key", key), ("value", list(texts))))
+    for b in spec["buttons"]:
+        if b["param"] not in index:
+            return "no parameter named %s" % b["param"]
+        for image in (b["onImage"], b["offImage"]):
+            if not os.path.isfile(os.path.join(skin_dir, image)):
+                return "%s is missing" % image
+        if b["name"] in existing:
+            continue
+        children.append(tap_button(b["name"], "Parameter %d" % index[b["param"]], b["bounds"],
+                                   b["onImage"], b["offImage"], b["buttonId"], b["numButtonsInGroup"]))
+        added += 1
+    return added
+
+
 def main(argv):
-    if len(argv) != 2:
+    if len(argv) != 4:
         print(__doc__)
         return 2
-    path = os.path.join(argv[1], "TUI.json")
-    if not os.path.isfile(os.path.join(argv[1], HIT_IMAGE)):
-        print("patch_skin: %s is missing from %s" % (HIT_IMAGE, argv[1]))
+    skin_dir = argv[1]
+    path = os.path.join(skin_dir, "TUI.json")
+    if not os.path.isfile(os.path.join(skin_dir, HIT_IMAGE)):
+        print("patch_skin: %s is missing from %s" % (HIT_IMAGE, skin_dir))
         return 1
+    with open(argv[2], "r", encoding="utf-8") as fh:
+        spec = json.load(fh)
+    with open(argv[3], "r", encoding="utf-8") as fh:
+        params = json.load(fh)
     tui = load(path)
     total = 0
     for tab in tui.get("pageData").get("tabs"):
@@ -110,9 +154,14 @@ def main(argv):
             total += patch_children(root.get("componentsData"))
     for item in tui.get("pageData").get("componentDefinitions").get("localComponentDefinitions"):
         total += patch_children(item.get("value").get("componentsData"))
+    buttons = add_buttons(tui, spec, params, skin_dir)
+    if isinstance(buttons, str):
+        print("patch_skin: %s" % buttons)
+        return 1
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(dump(tui) + "\n")
-    print("patch_skin: %d tap buttons added over the grid cells" % total)
+    print("patch_skin: %d tap buttons added over the grid cells, %d buttons on the %s page"
+          % (total, buttons, spec["tab"]))
     return 0
 
 

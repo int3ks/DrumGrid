@@ -1,8 +1,8 @@
 # DrumGrid – Projektplan
 
-**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, 16 Pattern bis 64 Steps, die 16 MPCe-Pads als 8×8-Raster wie bei einem Launchpad (EDIT) oder als Pattern-Starter wie ein Sampler mit Drumloops (PLAY), Samples direkt von der MPC-Platte.
+**Ziel:** Eine eigenständige Drum-Machine für die MPC Live III: 16 Sounds, 16 Pattern bis 64 Steps, programmiert im 8×8-Raster am Bildschirm oder mit den weißen Tasten eines Keyboards (EDIT), Pattern per Taste abgefeuert wie ein Sampler mit Drumloops (PLAY), Samples direkt von der MPC-Platte.
 
-**Stand:** Version 2.0.0, 19.12.2026
+**Stand:** Version 2.1.0, 19.12.2026
 
 ## Erledigt
 
@@ -22,33 +22,36 @@
 - [x] 2.0: Modi EDIT/PLAY, 16 Pattern mit eigener Länge, Fire/Gate/Loop, Mono/Poly
 - [x] 2.0: Layouts 1x64/2x32/4x16/8x8, Raster antippbar (Buttons per `scripts/patch_skin.py`)
 - [x] 2.0: Seite SOUND (alle Einstellungen einer Lane), Pan/Mute/Start/Filter/Reso/Vel Sens pro Lane
+- [x] 2.1: MPE und Pad-Einstellungen entfernt (die MPC-Pads senden je nach Einstellung beliebige Noten auf Kanal 1, kein MPE)
+- [x] 2.1: Weiße Tasten ab Low Key: EDIT schaltet Steps (mit Anschlagstärke), PLAY feuert Pattern, neuer Mode SELECT wählt Pattern
+- [x] 2.1: Velocity-Regler für den zuletzt eingeschalteten Step, Velocity farbig im Raster (8 Stufen)
+- [x] 2.1: Seite PATTERN mit 4×4-Pattern-Pads (Radio-Gruppe per `patch_skin.py`)
 
 ## Nächste Schritte
 
-### 1. Test von 2.0 auf der MPC Live III
+### 1. Test von 2.1 auf der MPC Live III
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
 - [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
 - [ ] Layout/Lane/Page/Pattern/Length wechseln: aktualisiert sich das Raster?
-- [ ] PLAY: Pad feuert Pattern; Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
+- [ ] PLAY: Taste feuert Pattern; Fire/Gate/Loop, Mono/Poly; Timing im MPC-Tempo, auch bei gestoppter MPC?
 - [ ] EDIT mit MPC-Play: Pattern läuft im Takt, Swing, verschiedene Längen
 - [ ] SOUND: Lane wechseln, Regler zeigen die Werte der Lane
-- [ ] Welche Noten und Kanäle schicken die Pads an eine Plugin-Spur? (Noten 36–51 = Lanes)
+- [x] Welche Noten schicken die Pads? Kanal 1, Noten je nach MPC-Pad-Einstellung (z.B. N45, N47, N41), kein MPE (19.12.2026)
+- [ ] Keyboard: weiße Tasten schalten Steps (EDIT) und Pattern (PLAY, SELECT), Velocity-Regler folgt
+- [ ] PATTERN-Seite: Pads antippen wählt das Pattern, die Auswahl leuchtet
+- [ ] Velocity-Farben im Raster gut zu unterscheiden?
 - [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
 - [ ] Ein Sample per `samples.txt` von der internen Platte laden, z.B. `kick = /media/MCP SATA/Expansions/…/Kick.wav`
 
-### 2. MPCe-Pads als 8×8-Raster auf dem Gerät prüfen
-Gebaut ist es (1.2.0), getestet nur im Simulator. Auf der MPC:
-- [ ] MPE auf der Spur und in DrumGrid einschalten, Pads = Steps
-- [ ] *Pad In* / *Pad XY* ablesen: Kommen Bend und CC 74 pro Anschlag an? Absolut (je nach Trefferpunkt) oder relativ (immer bei 0 beginnend)?
-- [ ] Achsen und Richtungen prüfen, ggf. Pad Axes / Pad Flip / Pad Order anpassen und die Standardwerte ändern
-- [ ] Falls die Position relativ kommt: andere Quelle suchen (z.B. erster Bend-Wert nach dem Aufsetzen) oder auf den 16-Step-Modus zurückfallen
-- [ ] Aktualisiert sich das Raster nach einem Pad-Anschlag? Bewegt sich das Lauflicht?
+### 2. Pads
+MPE ist mit 2.1 entfernt. Die Pads senden Noten wie ein Keyboard und tun, was ihre Note tut.
+- [ ] Klären, ob sich Pad und Keyboard auf der MPC unterscheiden lassen (anderer Kanal, andere Spur-Einstellung); dann könnten die Pads unabhängig vom Keyboard z.B. immer Pattern wählen
 - Pad-LEDs: Das SDK bietet keine Schnittstelle dafür, und die MPC verwirft MIDI vom Plugin. Nur weiterverfolgen, falls sich doch ein Weg findet.
 
 ### 3. Samples von der MPC-Platte auswählen
 Einen Zugriff auf den Sample-Browser der MPC bietet das SDK nicht. Das Plugin läuft aber ohne Sandbox und sieht die Laufwerke unter `/media` (interne Platte `/media/MCP SATA`, SD-Karte `/media/SdCard`), siehe Schritt 1. Ausgangspunkt für die Auswahl: die Ordner unter `/media/*/Expansions` und `/media/*/samples`.
-- [ ] Sample-Ordner konfigurierbar machen (z.B. in `samples.txt`)
-- [ ] Ordner beim Laden einlesen, pro Lane ein Auswahl-Parameter mit Dateinamen als Anzeige
+- [ ] Auf SOUND unter der Lane-Auswahl: „Intern“ oder ein Sample von der MPC (Wunsch des Nutzers)
+- [ ] Ordner im Hintergrund einlesen; Auswahl über Ordner- und Datei-Regler mit Namen als Anzeige
 - [ ] Laden in einem Hintergrund-Thread, Austausch im Audio-Thread ohne Aussetzer
 - [ ] Zuordnung im Projekt speichern
 
