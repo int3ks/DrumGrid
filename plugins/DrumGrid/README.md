@@ -26,12 +26,13 @@ Neue Version installieren: Projekt sichern, den alten Ordner durch den neuen ers
 
 ## Die Seiten
 
-Unten wählst du zwischen vier Seiten:
+Unten wählst du zwischen fünf Seiten:
 
 - **GRID:** Pattern bauen (Raster und Velocity)
 - **PATTERN:** Pattern wählen, Trigger-Einstellungen
 - **SOUND:** Sample und alle Regler einer Lane
-- **SETUP:** Summe und Anzeigen
+- **SETUP:** Summe, Reverb und Delay, Anzeigen
+- **HILFE:** Kurzanleitung zum Nachschlagen
 
 ## Tasten und Pads
 
@@ -47,7 +48,7 @@ Es zählen nur die **weißen Tasten**, so wie die MPC-Pads sie senden (siehe „
 | Mode | Weiße Tasten ab C1 |
 |---|---|
 | **Edit** | schalten Steps im Raster **ein**: C1 = Zelle 1, D1 = Zelle 2 … D2 = Zelle 9 |
-| **Sound** | spielen die 16 Sounds: C1 = Kick, D1 = Snare, E1 = Clap … D3 = Clave. Der Schlag wählt die Lane auch auf SOUND, so stellst du ihren Klang gleich ein |
+| **Sound** | spielen die 16 Sounds: C1 = Kick, D1 = Snare, E1 = Clap … D3 = Clave. Der Schlag wählt die Lane auch auf SOUND und als **Top Lane** auf GRID: Wechselst du danach auf Edit, steht der zuletzt gespielte Sound oben im Raster |
 
 Schwarze Tasten und Noten unter C-1 tun nichts. Das Pattern zum Bearbeiten wählst du nur am Bildschirm (PATTERN-Seite oder Regler **Pattern**).
 
@@ -83,13 +84,13 @@ Wie viele Lanes das Raster zeigt, folgt aus der **Length** des Patterns:
 - Die Tasten folgen dem Raster: Bei 32 Steps sind C1 bis F5 (32 weiße Tasten) die Steps der oberen Lane, ab G5 die der unteren.
 - **Length** ist die Länge des gewählten Patterns, 1–64 Steps (ein Step = eine 16tel). Zellen hinter dem Pattern-Ende (z.B. die letzten 3 jeder Zeile bei 5 Steps) sind dunkel und lassen sich nicht schalten.
 - **Swing** verschiebt jede zweite 16tel (0–50 %), für alle Pattern.
-- **Clear Lane** (Button) löscht im gewählten Pattern alle Steps der **Top Lane** (die Länge bleibt). Es gibt keine Rückfrage. Ob die Undo-Funktion der MPC das zurückholt, ist noch nicht getestet.
+- **Clear Lane** (Button) löscht im gewählten Pattern alle Steps der Lane, die du **zuletzt geändert** hast (Step ein- oder ausgeschaltet, am Bildschirm oder per Taste). Hast du seit dem letzten Wechsel von Pattern oder Top Lane (auch per Sound-Mode) nichts geändert, trifft es die Top Lane. Die Länge bleibt. Es gibt keine Rückfrage. Ob die Undo-Funktion der MPC das zurückholt, ist noch nicht getestet.
 - **Loop** (Standard **Off**): **On** spielt das gewählte Pattern im Takt mit, solange die MPC läuft, damit du beim Bauen hörst, was du baust. Bei **Off** laufen nur Pattern, die per Trigger gestartet wurden; so stört nichts, wenn Clip oder Arranger die Pattern abspielen.
 - Die Lauflicht-Balken links und unter dem Raster zeigen, welcher Step gerade spielt.
 
 ## PATTERN: wählen und abfeuern
 
-Rechts auf PATTERN liegen die 14 Pattern, angeordnet wie die Pads der MPC: Pattern 1 unten links, 4 unten rechts, 13 oben links. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel** und **Playing** (welche Pattern gerade laufen).
+Rechts auf PATTERN liegen die 14 Pattern in Lese-Reihenfolge: Pattern 1 oben links, 4 oben rechts, 13 und 14 in der untersten Reihe. Antippen wählt das Pattern, das GRID dann zeigt. Daneben: **Length** des Patterns, **Trigger**, **Voices**, **Play Vel**, **Pressure** und **Playing** (welche Pattern gerade laufen).
 
 Die weißen Tasten **C-1 bis B0** feuern Pattern 1–14 ab: C-1 = 1, D-1 = 2, E-1 = 3 … B-1 = 7, C0 = 8 … B0 = 14. Sie wirken **in jedem Mode**, sofort beim Anschlag, im Tempo der MPC (fehlt die Tempo-Angabe der MPC, mit 120 BPM). Was Clip oder Arranger aufnehmen, sind genau diese Noten. Spielen sie ab, während du im Mode Edit ein Pattern bearbeitest (ab C1 oder am Bildschirm), feuern sie weiter, und du hörst die Änderung beim nächsten Durchlauf.
 
@@ -106,6 +107,8 @@ Wie ein Pattern läuft, bestimmt **Trigger**:
 **Voices:** **Mono** (Standard) – ein neues Pattern beendet das laufende, z.B. vom Refrain ins Fill-in. **Poly** – Pattern überlagern sich.
 
 **Play Vel:** **On** macht die Pattern so laut, wie du anschlägst; **Off** (Standard) spielt sie immer mit den gespeicherten Step-Velocities.
+
+**Pressure** (Standard **On**): Drückst du eine gehaltene Trigger-Taste fester oder leichter (Aftertouch), spielt das Pattern ab dem nächsten Step lauter oder leiser, z.B. für ein Hihat-Pattern, das du mit dem Druck formst. Leichter Druck bleibt hörbar (10 %), voller Druck spielt die gespeicherten Velocities. Bis der erste Aftertouch ankommt, gilt der Anschlag (Play Vel). Kanal-Aftertouch (ein Wert für die ganze Tastatur) wirkt auf alle gehaltenen Trigger-Tasten. Ob dein Keyboard oder die MPC-Pads Aftertouch an das Plugin schicken, zeigt **Note In** (`G0 Press 64`, bei Kanal-Aftertouch `Press 64 (all)`).
 
 Beispiel: Pattern 1 = Strophe (32 Steps), Pattern 2 = Refrain (32 Steps), Pattern 3 = Fill-in (8 Steps). Mit Trigger **Fire** und Voices **Mono** spielst du den Song über C-1, D-1 und E-1 und nimmst ihn im Arranger auf.
 
@@ -141,6 +144,8 @@ Das Projekt speichert für jede Lane den Pfad der Datei innerhalb von `Content`.
 | Filter | Tiefpass, ganz rechts = Off |
 | Reso | Resonanz des Filters |
 | Drive | Sättigung, 0 % = aus |
+| Reverb | wie viel von der Lane in den Hall geht, 0 % = nichts |
+| Delay | wie viel von der Lane ins Echo geht, 0 % = nichts |
 
 Jede Lane hat diese Werte auch als eigene Parameter (z.B. „Snare Lvl“), die sich automatisieren lassen.
 
@@ -150,7 +155,19 @@ Jede Lane hat diese Werte auch als eigene Parameter (z.B. „Snare Lvl“), die 
 |---|---|
 | Master | Gesamtlautstärke |
 | Bus Drive, Bus Tone | Sättigung und Tiefpass auf der Summe (Bus Tone 20000 Hz = offen) |
-| Note In | Anzeige: die letzte Note und was sie getan hat, z.B. `E1 Kick 3` (Step 3 der Kick), `E-1 Fire 3` (Pattern 3 abgefeuert), `E1 Clap` (Sound gespielt), `C#1 -` (nichts), `A3 past end` (Zelle hinter dem Pattern-Ende) |
+| Rev Size | Größe des Halls, von kleinem Raum bis langer Halle |
+| Rev Tone | Klang des Halls, dunkel bis hell |
+| Dly Time | Abstand der Echos im Tempo der MPC: 1/32 bis 1/2, auch triolisch (T) und punktiert (D) |
+| Dly Feedback | wie viele Echos folgen, 0 % = ein einziges |
+| Note In | Anzeige: die letzte Note und was sie getan hat, z.B. `E1 Kick 3` (Step 3 der Kick), `E-1 Fire 3` (Pattern 3 abgefeuert), `E1 Clap` (Sound gespielt), `C#1 -` (nichts), `A3 past end` (Zelle hinter dem Pattern-Ende), `G0 Press 64` (Aftertouch auf G0), `Press 64 (all)` (Kanal-Aftertouch) |
+
+## Reverb und Delay
+
+Hall und Echo gibt es je einmal für alle Lanes. Auf SOUND stellst du mit **Reverb** und **Delay** ein, wie viel jede Lane hineinschickt; auf SETUP, wie sie klingen. Eine stummgeschaltete Lane schickt nichts.
+
+## HILFE
+
+Die letzte Seite fasst Tasten, Pads und die Seiten kurz zusammen.
 
 ## Die Sounds
 
@@ -182,6 +199,10 @@ Relative Pfade beziehen sich auf den `Content`-Ordner, absolute Pfade können ü
 
 **`DrumGrid-Info.txt`:** Bei jedem Laden schreibt DrumGrid diese Datei in seinen Plugin-Ordner. Darin steht, welche Datei jede Lane spielt, was nicht geladen werden konnte und warum, und welche Laufwerke und Ordner das Plugin auf der MPC sieht.
 
+
+## Projekte aus Version 2.5
+
+Neue Regler (Reverb, Delay, Rev Size, Rev Tone, Dly Time, Dly Feedback, Pressure) stehen am Ende der Parameterliste; Automation und Q-Link-Zuordnungen aus 2.5 bleiben, wo sie waren. Reverb und Delay sind in alten Projekten aus.
 
 ## Projekte aus Version 2.4
 

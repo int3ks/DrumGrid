@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0
+
+- **Reverb und Delay:** Auf SOUND hat jede Lane die neuen Regler **Reverb** und **Delay** (Anteil, Standard 0 %). Auf SETUP stellst du den Hall (**Rev Size**, **Rev Tone**) und das Echo (**Dly Time** im Tempo der MPC, 1/32 bis 1/2, **Dly Feedback**) ein.
+- **Clear Lane** löscht jetzt die Lane, die du zuletzt geändert hast, nicht mehr immer die oberste. Ohne Änderung seit dem letzten Wechsel von Pattern oder Top Lane trifft es die Top Lane.
+- **Sound-Mode wählt die Lane im Raster:** Spielst du im Mode Sound einen Sound, springt **Top Lane** auf diese Lane. Nach dem Wechsel auf Edit steht der Sound oben im Raster.
+- **PATTERN-Seite in Lese-Reihenfolge:** Pattern 1 oben links, 13 und 14 unten, rechts unten bleiben zwei Felder frei.
+- **Aftertouch formt das Pattern:** Hältst du eine Trigger-Taste (C-1 bis B0), macht mehr oder weniger Druck das laufende Pattern ab dem nächsten Step lauter oder leiser. Schalter **Pressure** auf PATTERN (Standard On). Ob Keyboard und MPC-Pads Aftertouch schicken, zeigt **Note In** (`G0 Press 64`).
+- **Neue Seite HILFE** hinter SETUP: Kurzanleitung zu Tasten, Pads und Seiten.
+- Die neuen Parameter stehen am Ende der Liste; Automation und Q-Link-Zuordnungen aus 2.5 bleiben, wo sie waren.
+
 ## 2.5.0
 
 - **Feste Tastenbelegung, nur weiße Tasten:** **C-1 bis B0** (14 Tasten) feuern **Pattern 1–14** ab, immer und in jedem Mode. **Ab C1** gilt der Mode. **Pad Note** und **Low Key** sind entfallen, ebenso die 16 Sound-Noten unter C1.

@@ -399,6 +399,7 @@ void testModes(Plugin& p)
     CHECK(p.firstSound(20) >= 0, "Sound: E1 made no sound");
     CHECK(p.text("Note In") == "E1 Clap", "Sound: Note In shows \"%s\"", p.text("Note In").c_str());
     CHECK(p.text("Lane") == "3 Clap", "Sound: SOUND page Lane shows \"%s\"", p.text("Lane").c_str());
+    CHECK(p.text("Top Lane") == "3 Clap", "Sound: Top Lane shows \"%s\", expected the sound played", p.text("Top Lane").c_str());
     p.play({{0x80, 40, 0}});
     p.key(62);                                     // D3 = 16th white key = Clave
     CHECK(p.text("Note In") == "D3 Clave", "Sound: D3 shows \"%s\"", p.text("Note In").c_str());
@@ -407,8 +408,10 @@ void testModes(Plugin& p)
     p.key(37);
     CHECK(p.text("Note In") == "C#1 -", "Sound: black key shows \"%s\"", p.text("Note In").c_str());
     CHECK(p.countOn() == 0, "Sound: a key changed the grid");
+    CHECK(p.text("Top Lane") == "16 Clave", "Sound: Top Lane did not follow D3 (\"%s\")", p.text("Top Lane").c_str());
     p.setInt("Lane", 0, 0, 15);
     p.mode(Plugin::kEdit);
+    p.lane(1);
     p.silence();
 }
 
@@ -489,6 +492,58 @@ void testTriggers(Plugin& p)
     CHECK(p.text("Note In") == "B-2 -", "B-2 shows \"%s\"", p.text("Note In").c_str());
     p.silence();
     CHECK(p.countOn() == 0, "trigger keys changed the grid");
+}
+
+// Peak over the next n steps (16ths at 120 BPM).
+float peakSteps(Plugin& p, double steps)
+{
+    float peak = 0.0f;
+    for (int i = 0; i < int(steps * kStepFrames / kBlock); ++i) peak = std::max(peak, p.block());
+    return peak;
+}
+
+void testPressure(Plugin& p)
+{
+    // Pattern 12 (G0): a short Kick on all 16 steps. Aftertouch on the held key sets the level of
+    // the steps that follow: poly aftertouch for that key, channel aftertouch for every held key.
+    p.setInt("Lane", 0, 0, 15);
+    p.set("Decay", 0.1f);
+    p.pattern(12);
+    p.length(16);
+    p.lane(1);
+    for (int n = 1; n <= 16; ++n) p.tap(n);
+    p.pattern(1);
+    p.silence();
+    p.play({{0x90, 31, 100}});
+    CHECK(p.text("Playing") == "12", "G0: Playing shows \"%s\", expected 12", p.text("Playing").c_str());
+    const float plain = peakSteps(p, 2);
+    p.play({{0xA0, 31, 127}});
+    CHECK(p.text("Note In") == "G0 Press 127", "poly aftertouch: Note In shows \"%s\"", p.text("Note In").c_str());
+    peakSteps(p, 1);
+    const float hard = peakSteps(p, 2);
+    p.play({{0xA0, 31, 10}});
+    peakSteps(p, 1);
+    const float soft = peakSteps(p, 2);
+    CHECK(plain > 0.01f && hard > soft * 3.0f, "poly aftertouch: hard %f, soft %f (plain %f)", hard, soft, plain);
+    p.play({{0xD0, 127, 0}});
+    CHECK(p.text("Note In") == "Press 127 (all)", "channel aftertouch: Note In shows \"%s\"", p.text("Note In").c_str());
+    peakSteps(p, 1);
+    const float chan = peakSteps(p, 2);
+    CHECK(chan > soft * 3.0f, "channel aftertouch: %f, soft %f", chan, soft);
+    // Pressure Off: aftertouch is shown but leaves the level alone.
+    p.set("Pressure", 0.0f);
+    p.play({{0xA0, 31, 10}});
+    peakSteps(p, 1);
+    const float off = peakSteps(p, 2);
+    CHECK(off > soft * 3.0f, "Pressure Off: aftertouch still changed the level (%f, soft %f)", off, soft);
+    p.set("Pressure", 1.0f);
+    p.play({{0x80, 31, 0}});
+    p.silence(int(16.0 * kStepFrames / kBlock));
+    p.pattern(12);
+    p.clearVisible();
+    p.pattern(1);
+    p.set("Decay", 1.0f);
+    p.silence();
 }
 
 void testSoundPage(Plugin& p)
@@ -638,32 +693,104 @@ void testColors(Plugin& p)
 
 void testClear(Plugin& p)
 {
-    // 16 steps from Kick: rows 1-2 Kick, rows 3-4 Snare. Clear Lane empties the top lane (Kick) of
-    // the selected pattern only, and springs back.
+    // 16 steps from Kick: rows 1-2 Kick, rows 3-4 Snare. Clear Lane empties the lane changed last
+    // (on screen or by key) in the selected pattern only, and springs back.
     p.pattern(2);
     p.tap(2);
     p.pattern(1);
     p.tap(1);
     p.tap(16);
-    p.tap(17);                                     // Snare step 1
+    p.tap(17);                                     // Snare step 1: the last change
     p.set("Clear Lane", 1.0f);                     // press
     p.block();
     CHECK(p.text("Clear Lane") == "Off", "Clear Lane did not spring back (\"%s\")", p.text("Clear Lane").c_str());
-    CHECK(p.countOn() == 1 && onLane(p.cell(17), 1), "Clear Lane: %d steps left, Snare step %d", p.countOn(), p.cell(17));
+    CHECK(p.countOn() == 2 && onLane(p.cell(1), 0) && onLane(p.cell(16), 0),
+          "Clear Lane did not clear just the Snare (%d steps left)", p.countOn());
     p.set("Clear Lane", 0.0f);                     // release: nothing more
     p.block();
-    CHECK(p.countOn() == 1, "releasing Clear Lane changed the grid");
-    // Top Lane Snare: now the Snare goes.
-    p.lane(2);
+    CHECK(p.countOn() == 2, "releasing Clear Lane changed the grid");
+    // A step switched off counts as a change too: now the Kick goes.
+    p.tap(17);
+    p.tap(16);                                     // Kick step 16 off
     p.set("Clear Lane", 1.0f);
     p.block();
-    CHECK(p.countOn() == 0, "Clear Lane on Snare left %d steps", p.countOn());
-    CHECK(p.getInt("Length", 1, 64) == 16, "Clear Lane changed the length");
+    CHECK(p.countOn() == 1 && onLane(p.cell(17), 1), "Clear Lane after a Kick change: %d steps, cell 17 %d",
+          p.countOn(), p.cell(17));
+    // A lane chosen (Top Lane, or a sound played in Mode Sound) is cleared next.
+    p.tap(1);                                      // Kick step 1 on again
+    p.lane(2);                                     // Snare on top
+    p.set("Clear Lane", 1.0f);
+    p.block();
     p.lane(1);
+    CHECK(p.countOn() == 1 && onLane(p.cell(1), 0), "Clear Lane after choosing Snare: %d steps", p.countOn());
+    p.mode(Plugin::kSound);
+    p.key(36);                                     // C1 = Kick: Top Lane Kick, Clear Lane means Kick
+    p.mode(Plugin::kEdit);
+    p.set("Clear Lane", 1.0f);
+    p.block();
+    CHECK(p.countOn() == 0, "Clear Lane after playing the Kick left %d steps", p.countOn());
+    CHECK(p.getInt("Length", 1, 64) == 16, "Clear Lane changed the length");
     p.pattern(2);
     CHECK(onLane(p.cell(2), 0), "Clear Lane on pattern 1 cleared pattern 2");
     p.tap(2);
     p.pattern(1);
+    p.silence();
+}
+
+// Energy (sum of squares) of the next n blocks.
+double energy(Plugin& p, int blocks)
+{
+    double e = 0.0;
+    for (int b = 0; b < blocks; ++b)
+    {
+        p.block();
+        for (int i = 0; i < kBlock; ++i) e += double(p.left[i]) * p.left[i] + double(p.right[i]) * p.right[i];
+    }
+    return e;
+}
+
+// Energy from about 0.75 s to 1.5 s after a Kick in Mode Sound (the dry Kick is over by then).
+double kickTail(Plugin& p)
+{
+    p.mode(Plugin::kSound);
+    p.silence(1000);
+    p.key(36, 127);
+    const int blocks = int(44100 * 0.75 / kBlock);
+    energy(p, blocks);
+    const double e = energy(p, blocks);
+    p.mode(Plugin::kEdit);
+    return e;
+}
+
+void testEffects(Plugin& p)
+{
+    // Reverb and Delay are per-lane sends (SOUND page) into two shared effects (SETUP).
+    CHECK(p.get("Reverb") < 1e-4f && p.get("Delay") < 1e-4f, "Reverb/Delay sends not off by default");
+    CHECK(p.text("Dly Time") == "1/8D", "Dly Time default shows \"%s\"", p.text("Dly Time").c_str());
+    p.setInt("Lane", 0, 0, 15);                    // Kick
+    p.set("Decay", 0.1f);                          // short Kick, so a tail is the effect's
+    const double dry = kickTail(p);
+    p.set("Reverb", 1.0f);
+    CHECK(std::fabs(p.get("Kick Reverb") - 1.0f) < 1e-4f, "SOUND Reverb did not reach Kick Reverb (%f)", p.get("Kick Reverb"));
+    CHECK(p.get("Snare Reverb") < 1e-4f, "SOUND Reverb changed Snare Reverb");
+    const double rev = kickTail(p);
+    CHECK(rev > dry * 20.0 + 1e-6, "Reverb send: tail energy %g, dry %g", rev, dry);
+    p.set("Reverb", 0.0f);
+    p.set("Delay", 1.0f);
+    p.setInt("Dly Time", 10, 0, 10);               // 1/2 = 1 s at 120 BPM: the echo falls in the window
+    p.set("Dly Feedback", 0.0f);
+    const double dly = kickTail(p);
+    CHECK(dly > dry * 20.0 + 1e-6, "Delay send: tail energy %g, dry %g", dly, dry);
+    // Muting the lane mutes its sends too.
+    p.set("Mute", 1.0f);
+    const double muted = kickTail(p);
+    CHECK(muted < dly * 0.01, "muted Kick still feeds the delay (%g)", muted);
+    p.set("Mute", 0.0f);
+    p.set("Delay", 0.0f);
+    p.setInt("Dly Time", 7, 0, 10);
+    p.set("Dly Feedback", 35.0f / 90.0f);
+    p.set("Decay", 1.0f);
+    p.silence(1000);
 }
 
 void testState(Plugin& p, const char* path)
@@ -700,7 +827,9 @@ int main(int argc, char** argv)
     testTriggers(p);
     testSoundPage(p);
     testColors(p);
+    testPressure(p);
     testClear(p);
+    testEffects(p);
     testState(p, argv[1]);
     testSamples(p, argv[1], folder);
 

@@ -15,7 +15,7 @@
 | `plugins/DrumGrid/Content/` | Wird 1:1 in den Plugin-Ordner kopiert |
 | `plugins/DrumGrid/README.md` | Bedienungsanleitung, liegt jedem Release-Zip bei |
 | `scripts/build.sh` | Build, Skin-Patch, Tests und Zip mit dem offiziellen SDK |
-| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, Modi Edit/Sound, Trigger-Noten C-1 … B0, Top Lane, Lane-Farben, Clear Lane, Sample-Auswahl (mit Test-Plugin-Ordner über `MPC_PLUGIN_FOLDER`), SOUND-Seite, Speichern |
+| `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, Modi Edit/Sound, Trigger-Noten C-1 … B0, Top Lane, Lane-Farben, Clear Lane, Reverb-/Delay-Sends, Sample-Auswahl (mit Test-Plugin-Ordner über `MPC_PLUGIN_FOLDER`), SOUND-Seite, Speichern |
 | `.github/workflows/build.yml` | CI und Releases |
 
 ## Daten
@@ -30,7 +30,7 @@
 - Pro Lane zehn Klangparameter (`level_N`, `tune_N`, `decay_N`, `drive_N` mit den IDs aus 1.x, neu `pan_N`, `mute_N`, `start_N`, `cutoff_N`, `reso_N`, `velsens_N`), automatisierbar und vom Framework gespeichert.
 - Die SOUND-Seite zeigt sie über zehn Spiegel-Parameter (`snd_level` …) für die Lane `snd_lane`. Ein Spiegel schreibt in den Parameter seiner Lane, ein Lane-Parameter (Automation, Laden) in den Spiegel, wenn seine Lane gezeigt wird. Kopiert wird der normalisierte Wert, und nur wenn er sich unterscheidet; so pendelt nichts hin und her.
 - `pat_length` spiegelt die Länge des gewählten Patterns.
-- Das Framework speichert Parameter über ihre `id`, die Reihenfolge zählt nur für Host-Automation. Neue Parameter trotzdem hinten anhängen. In 2.1 sind die Pad-/MPE-Parameter aus 2.0 entfallen; die Indizes der Parameter dahinter haben sich dadurch verschoben (Automation aus 2.0 auf diesen Parametern zeigt woanders hin). `low_key` und `step_vel` stehen hinter den Zellen. In 2.3 sind `layout` und `grid_page` entfallen (die Indizes dahinter haben sich wieder verschoben); `mode` hat jetzt Edit/Select/Sound statt Edit/Play/Select, ein gespeichertes Play (normalisiert 0,5) wird zu Select. Neu am Ende: `pad_note`, `loop`, `row_label_1`–`row_label_8`. In 2.4 kommt `color_1`–`color_16` als elfter Block der Lane-Parameter dazu (mit Spiegel `snd_color`), `snd_folder` entfällt, `clear` steht am Ende; alles hinter den Lane-Blöcken hat neue Indizes. `pad_note` ist jetzt eine Auswahl C-2 … C6 (gespeicherter Wert 0 bleibt C-2). In 2.5 entfallen `low_key` und `pad_note` (die Indizes dahinter verschieben sich wieder); `mode` hat nur noch Edit/Sound (ein gespeichertes Select wird zu Sound), `grid_lane` heißt „Top Lane“ und ist eine Auswahl 0 … 15 statt 1 … 16 (ein alter Wert verrutscht um eine Lane), `clear` heißt „Clear Lane“, `pattern` geht bis 14.
+- Das Framework speichert Parameter über ihre `id`, die Reihenfolge zählt nur für Host-Automation. Neue Parameter trotzdem hinten anhängen. In 2.1 sind die Pad-/MPE-Parameter aus 2.0 entfallen; die Indizes der Parameter dahinter haben sich dadurch verschoben (Automation aus 2.0 auf diesen Parametern zeigt woanders hin). `low_key` und `step_vel` stehen hinter den Zellen. In 2.3 sind `layout` und `grid_page` entfallen (die Indizes dahinter haben sich wieder verschoben); `mode` hat jetzt Edit/Select/Sound statt Edit/Play/Select, ein gespeichertes Play (normalisiert 0,5) wird zu Select. Neu am Ende: `pad_note`, `loop`, `row_label_1`–`row_label_8`. In 2.4 kommt `color_1`–`color_16` als elfter Block der Lane-Parameter dazu (mit Spiegel `snd_color`), `snd_folder` entfällt, `clear` steht am Ende; alles hinter den Lane-Blöcken hat neue Indizes. `pad_note` ist jetzt eine Auswahl C-2 … C6 (gespeicherter Wert 0 bleibt C-2). In 2.5 entfallen `low_key` und `pad_note` (die Indizes dahinter verschieben sich wieder); `mode` hat nur noch Edit/Sound (ein gespeichertes Select wird zu Sound), `grid_lane` heißt „Top Lane“ und ist eine Auswahl 0 … 15 statt 1 … 16 (ein alter Wert verrutscht um eine Lane), `clear` heißt „Clear Lane“, `pattern` geht bis 14. In 2.6 kommen am **Ende** dazu: `rev_size`, `rev_tone`, `dly_time`, `dly_feedback`, die Lane-Blöcke `reverb_1`–`16` und `delay_1`–`16` und die Spiegel `snd_reverb`, `snd_delay` und `pressure`; nichts davor verschiebt sich. Die SoundParams ab `kSpReverb` liegen deshalb in einem zweiten Bereich (`kLaneParams2`, `kSnd2`); `laneParam()`, `sndParam()`, `laneParamAt()` und `mirrorAt()` rechnen beide Bereiche um.
 
 ## Sequencer
 
@@ -49,6 +49,14 @@
 - Drive: `tanh(g·x)` mit `g = 1 + 23·amount²` und Ausgleich `1 / (tanh(g)·g^0,15)`. Unter 12 % wird zwischen trocken und gesättigt überblendet, bei 0 % ist er aus. Kein Oversampling.
 - Filterzustände unter 1e-15 werden pro Block auf 0 gesetzt (keine winzigen Werte beim Ausklingen).
 
+## Reverb und Delay (`Effects.h`)
+
+- **Sends:** pro Lane `reverb_N` / `delay_N` (0–100 %), nach Level, Mute und Pan abgegriffen und pro Sample geglättet. Der Hall bekommt die Mono-Summe, das Delay stereo.
+- **Reverb:** Freeverb-Aufbau, 8 gedämpfte Kammfilter und 4 Allpässe pro Seite, rechts 23 Samples länger; Längen mit der Samplerate skaliert. `Rev Size` → Rückkopplung 0,70–0,98, `Rev Tone` → Dämpfung.
+- **Delay:** zwei `mpc::dsp::DelayLine` (4 s), Zeit = Notenwert aus `Dly Time` × 60 / BPM (ohne Tempo 120 BPM), gleitet in ~50 ms zu einer neuen Zeit; einpoliger Tiefpass (5 kHz) in der Rückkopplung, `Dly Feedback` bis 90 %.
+- **Speicher:** alle Puffer werden in `prepare()` angelegt. Die Effekte laufen nur, solange eine Lane etwas schickt, und 12 s danach (`kFxTailSeconds`); dann werden sie geleert und kosten keine Rechenzeit.
+- Die Rückwege laufen vor Bus Drive und Bus Tone in die Summe.
+
 ## MIDI
 
 Alle Kanäle gleich; die MPC-Pads senden Noten wie ein Keyboard (MPC-Notennamen: C-1 = 12, C1 = 36). `whiteKeyIndex(note, root)`: weiße Taste `k` (ab 0) über `root` = Oktave · 7 + Index in C D E F G A H; schwarze Tasten und Noten unter `root` haben keinen Index. Feste Wurzeln: `kTriggerRoot` = 12 (C-1), `kStepRoot` = 36 (C1).
@@ -58,6 +66,8 @@ Alle Kanäle gleich; die MPC-Pads senden Noten wie ein Keyboard (MPC-Notennamen:
 | weiße Taste k < 14 ab C-1 (Noten 12 … 35) | Pattern k + 1 abfeuern (alle Modi); Note-Off beendet es bei Gate. Das passt zu MPC-Pads im Modus Notes, C Major, Start on root note (Pad n = n-te weiße Taste). |
 | weiße Taste k < 16 ab C1, SOUND | Sound k + 1 spielen, `snd_lane` auf k setzen (die SOUND-Seite folgt) |
 | weiße Taste k, EDIT | Zelle k (Rasterreihenfolge, `cellTarget()`) **einschalten** (`fetch_or`, nie aus); speichert die Anschlagstärke, auch bei einem schon eingeschalteten Step, setzt `Velocity` darauf und spielt den Sound. Ab C1 gibt es 54 weiße Tasten bis Note 127. Das gewählte Pattern ändert keine Taste, nur der Bildschirm. |
+| Poly-Aftertouch (`0xA0`) auf eine gehaltene Trigger-Taste | `Player::pressure` = Wert / 127; mit `Pressure` On spielen die folgenden Steps mit 0,1 + 0,9 · pressure statt mit dem Anschlag (`playerGain()`) |
+| Kanal-Aftertouch (`0xD0`) | dasselbe für alle gehaltenen Trigger-Tasten |
 | schwarze Tasten, Noten unter C-1 | nichts |
 | All Notes Off / All Sound Off | alle Player und Stimmen stumm |
 
@@ -85,7 +95,8 @@ Die MPC verwirft MIDI, das ein Plugin sendet. Pad-LEDs lassen sich darüber also
 - Zurückgeschrieben wird erst im nächsten Block, nicht sofort: Das SDK ermittelt beim Build die Art jedes Parameters, indem es Werte setzt und die Anzeige liest; bei sofortigem Zurückschreiben hielte es die Zellen für Ein/Aus-Schalter.
 - `Play Row` (0–15) und `Play Col` (0–8) treiben die Lauflicht-Balken. Der Zeilen-Balken hat einen Frame pro Zeile und Layout (1 Lane: 8, 2 Lanes: 4 Paare, 4 Lanes: 2 Vierergruppen, 8 Lanes: alle). Sie werden im Audio-Thread gesetzt, **ohne** Host-Benachrichtigung; ob die MPC sie trotzdem neu zeichnet, muss sich auf dem Gerät zeigen.
 - Links vom Raster zeigen acht Bilder an `row_label_1`–`row_label_8` (0–128, 129 Frames) Nummer und Name der Lane in der ersten Zeile jedes Lane-Blocks, den Namen in der Lane-Farbe: 1 + Lane · 8 + Farbe; 0 = leer. `refreshGrid()` setzt sie mit den Zellen; eine Farbänderung setzt `gridDirty_`.
-- **Clear Lane** (`clear`, Bool): Der Button ist im Skin momentan (`patch_skin.py` setzt den Handle auf `ResetOnGestureEnd/Parameter N`). `parameterChanged()` setzt bei Wert ≥ 0,5 `clearRequest_`; `process()` löscht dann im gewählten Pattern Bits und Velocities der Top Lane (`clearLane()`) und setzt den Parameter selbst auf aus, falls die MPC das nicht tut.
+- **Clear Lane** (`clear`, Bool): Der Button ist im Skin momentan (`patch_skin.py` setzt den Handle auf `ResetOnGestureEnd/Parameter N`). `parameterChanged()` setzt bei Wert ≥ 0,5 `clearRequest_`; `process()` löscht dann im gewählten Pattern Bits und Velocities der Lane `clearTarget_` (`clearLane()`) und setzt den Parameter selbst auf aus, falls die MPC das nicht tut. `clearTarget_` ist die Lane der letzten Rasteränderung (Tap ein/aus, Taste in Edit); ein Wechsel von Pattern oder Top Lane und ein Sound im Mode Sound setzen es auf −1, dann gilt die Top Lane.
+- **Sound-Mode:** Eine Taste ab C1 setzt `snd_lane` und `grid_lane` auf ihre Lane (nur wenn anders).
 - `Note In` / `Playing` sind Monitore: ihr Wert ist nur ein Zähler, der Text kommt aus `formatValue()`.
 
 ## PATTERN-Seite
@@ -109,4 +120,4 @@ Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGri
 
 ## Versionsnummer
 
-`plugin.json` (`2.5.0`) und `info.version` in `DrumGrid.cpp` (`2500` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.5.0`. `scripts/build.sh` prüft das.
+`plugin.json` (`2.6.0`) und `info.version` in `DrumGrid.cpp` (`2600` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.6.0`. `scripts/build.sh` prüft das.

@@ -243,11 +243,11 @@ def clear_button(on):
 
 
 def pattern_buttons():
-    """skin_buttons.json for patch_skin.py: the PATTERN page pads, laid out like the MPC's pads
-    (pattern 1 bottom left, 4 bottom right, 13 top left), and the GRID page's Clear Lane button."""
+    """skin_buttons.json for patch_skin.py: the PATTERN page pads, in reading order
+    (pattern 1 top left, 4 top right, 13 and 14 in the bottom row), and the GRID page's Clear Lane button."""
     buttons = []
     for i in range(PATTERNS):
-        row, col = 3 - i // 4, i % 4
+        row, col = i // 4, i % 4
         x = GRID_X + col * (PAD + OUTER)
         y = GRID_Y + row * (PAD + OUTER)
         buttons.append({"name": "pattern pad %d" % (i + 1), "param": "Pattern",
@@ -257,6 +257,75 @@ def pattern_buttons():
                     "onImage": "clear_on.png", "offImage": "clear_off.png", "buttonId": 1, "numButtonsInGroup": 1,
                     "bounds": "%d %d %d %d" % (CLEAR_X, CLEAR_Y, CLEAR_W, CLEAR_H)})
     return {"tab": "PATTERN", "buttons": buttons, "strings": {"Pattern": [str(n) for n in range(1, PATTERNS + 1)]}}
+
+
+HELP_X, HELP_Y, HELP_W, HELP_H = 23, 45, 1238, 559   # the whole page
+
+# The HILFE page: three panels of short German notes. "**...**" lines are headings.
+HELP_TEXT = [
+    ["**Tasten (nur weiße)**",
+     "C-1 bis B0: Pattern 1–14 abfeuern,",
+     "  immer, in jedem Mode",
+     "ab C1, Mode Edit: Steps einschalten,",
+     "  mit Anschlagstärke",
+     "ab C1, Mode Sound: Sounds 1–16",
+     "  spielen, wählt auch die Lane",
+     "",
+     "**Pads einrichten**",
+     "Pad-Modus Notes, C, Major,",
+     "Start on root note",
+     "Pad 1 = C-1: Pads feuern Pattern",
+     "Pad 1 = C1: Pads = Steps / Sounds"],
+    ["**GRID**",
+     "Zelle antippen: Step an / aus",
+     "  (Ausschalten nur hier)",
+     "Velocity: der zuletzt",
+     "  eingeschaltete Step",
+     "Length 1–64: das Raster zeigt",
+     "  1, 2, 4 oder 8 Lanes",
+     "Top Lane: Lane der ersten Zeile",
+     "Clear Lane: löscht die zuletzt",
+     "  geänderte Lane",
+     "Loop: Pattern läuft mit der MPC"],
+    ["**PATTERN**",
+     "Pattern zum Bearbeiten wählen",
+     "Trigger: Fire / Gate / Loop",
+     "Voices: Mono / Poly",
+     "Pressure: Druck auf die gehaltene",
+     "  Taste = Lautstärke des Patterns",
+     "",
+     "**SOUND**",
+     "Alle Regler einer Lane, Sample",
+     "aus Content, Reverb / Delay",
+     "",
+     "**SETUP**",
+     "Master, Bus, Reverb Size / Tone,",
+     "Delay Time / Feedback, Note In"],
+]
+
+
+def help_page_art():
+    """The HILFE page picture."""
+    cols = len(HELP_TEXT)
+    gap = 16
+    col_w = (HELP_W - gap * (cols - 1)) // cols
+
+    def paint(d, s):
+        head, body = font(30 * s), font(23 * s, "Regular")
+        for c, lines in enumerate(HELP_TEXT):
+            x0 = c * (col_w + gap)
+            rounded(d, (x0 * s, 0, (x0 + col_w) * s - 1, HELP_H * s - 1), 14 * s, PANEL, PANEL_EDGE, 2 * s)
+            y = 18
+            for line in lines:
+                if line.startswith("**"):
+                    d.text(((x0 + 22) * s, y * s), line.strip("*"), font=head, fill=ON_A)
+                    y += 42
+                elif line == "":
+                    y += 16
+                else:
+                    d.text(((x0 + 22) * s, y * s), line, font=body, fill=LABEL_TEXT)
+                    y += 33
+    return supersampled(HELP_W, HELP_H, paint, 2)
 
 
 def ctl(param, widget="knob", **extra):
@@ -299,20 +368,24 @@ def ui():
         [ctl("Lane", overlay="menu"), ctl("Sample"), ctl("Color", overlay="menu"), ctl("Mute", "switch")],
         [ctl("Level", "fader"), ctl("Pan", polarity="bipolar"), ctl("Tune", polarity="bipolar"), ctl("Decay")],
         [ctl("Start"), ctl("Vel Sens"), ctl("Filter"), ctl("Reso")],
-        [ctl("Mode", "switch"), ctl("Drive")],
+        [ctl("Mode", "switch"), ctl("Drive"), ctl("Reverb"), ctl("Delay")],
     ])}
     pattern = {"name": "PATTERN", "controls": by_columns([
         [ctl("Mode", "switch"), ctl("Pattern", overlay="menu"), ctl("Length"), ctl("Playing")],
-        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch")],
+        [ctl("Trigger", "switch"), ctl("Voices", "switch"), ctl("Play Vel", "switch"), ctl("Pressure", "switch")],
     ])}
     setup = {"name": "SETUP", "controls": by_columns([
         [ctl("Master", "fader"), ctl("Bus Drive"), ctl("Bus Tone")],
+        [ctl("Rev Size"), ctl("Rev Tone")],
+        [ctl("Dly Time", overlay="menu"), ctl("Dly Feedback")],
         [ctl("Note In")],
     ])}
+    help_page = {"name": "HILFE", "controls": ["empty"] * 16,
+                 "art": [{"image": "help.png", "x": HELP_X, "y": HELP_Y, "w": HELP_W, "h": HELP_H}]}
     return {
         "kit": "amber",
         "qlinkGroups": "columns",
-        "pages": [grid_page(), pattern, sound, setup],
+        "pages": [grid_page(), pattern, sound, setup, help_page],
         "style": {"background": "ff211a16", "accent": "ffe08b35", "text": "ffffffff", "muted": "ff9b8b7b"},
     }
 
@@ -333,6 +406,7 @@ def main():
             pattern_pad(n, on).save(os.path.join(ASSETS, pattern_pad_name(n, on)))
     for on in (False, True):
         clear_button(on).save(os.path.join(ASSETS, "clear_%s.png" % ("on" if on else "off")))
+    help_page_art().save(os.path.join(ASSETS, "help.png"))
     with open(os.path.join(HERE, "skin_buttons.json"), "w") as f:
         json.dump(pattern_buttons(), f, indent=2)
         f.write("\n")

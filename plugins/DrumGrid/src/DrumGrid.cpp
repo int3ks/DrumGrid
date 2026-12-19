@@ -51,6 +51,7 @@
 #include "DrumKit.h"
 #include "SampleLoader.h"
 #include "SampleBrowser.h"
+#include "Effects.h"
 
 #include <atomic>
 #include <chrono>
@@ -94,9 +95,20 @@ constexpr float kChokeFadeMs = 8.0f;      // closed hat chokes the open hat
 constexpr float kOutputScale = 0.7f;      // ~-8 dBFS for one full-velocity hit at default settings
 constexpr double kFallbackBpm = 120.0;    // when the MPC reports no tempo
 constexpr float kFilterOffHz = 19500.0f;  // filter settings at or above this are "Off"
+constexpr double kFxTailSeconds = 12.0;   // reverb and delay run this long after their last input
 
 // Per-lane sound parameters, in the order of their blocks of 16 (and of the SOUND mirrors).
-enum SoundParam { kSpLevel, kSpTune, kSpDecay, kSpDrive, kSpPan, kSpMute, kSpStart, kSpFilter, kSpReso, kSpVelSens, kSpColor, kNumSoundParams };
+// The blocks up to kSpColor sit in front of the bus parameters; those from kSpReverb on (2.6) were
+// added at the end of the list, so older parameter indices stay where they were.
+enum SoundParam { kSpLevel, kSpTune, kSpDecay, kSpDrive, kSpPan, kSpMute, kSpStart, kSpFilter, kSpReso, kSpVelSens, kSpColor,
+                  kSpReverb, kSpDelay, kNumSoundParams };
+constexpr int kSoundParamsFront = kSpReverb;   // SoundParams in the first group of blocks
+
+// "Dly Time": note values, in quarter notes.
+static const char* const kDelayNames[] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2"};
+static const double kDelayBeats[] = {0.125, 1.0 / 6.0, 0.25, 1.0 / 3.0, 0.375, 0.5, 2.0 / 3.0, 0.75, 1.0, 1.5, 2.0};
+constexpr int kDelayChoices = 11;
+constexpr int kDelayDefault = 7;   // 1/8D
 
 // Lane colours (the "Color" choices); the cell and label pictures are drawn in the same order.
 static const char* const kColorNames[] = {"Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green"};
@@ -118,9 +130,9 @@ enum ParamIndex
     kTrigger,
     kVoices,
     kSoundLane,                           // lane shown on the SOUND page
-    kLaneParams0,                         // kNumSoundParams blocks of 16 lanes
-    kSnd0 = kLaneParams0 + kNumSoundParams * kLanes,   // SOUND page mirrors, one per SoundParam
-    kBusDrive = kSnd0 + kNumSoundParams,
+    kLaneParams0,                         // kSoundParamsFront blocks of 16 lanes
+    kSnd0 = kLaneParams0 + kSoundParamsFront * kLanes, // SOUND page mirrors, one per SoundParam up to kSpColor
+    kBusDrive = kSnd0 + kSoundParamsFront,
     kBusTone,
     kPlayVel,
     kNoteIn,                              // read-only monitor: last note received (id "pad_info")
@@ -132,15 +144,47 @@ enum ParamIndex
     kSndFile,                             // SOUND page: the lane's sample (Intern or a file in Content)
     kLoop,                                // selected pattern loops while the MPC plays
     kRowLabel0,                           // 8 read-only row labels beside the grid (see rowLabel())
-    kClear = kRowLabel0 + kGridSize,      // momentary button: empty the top lane of the selected pattern
+    kClear = kRowLabel0 + kGridSize,      // momentary button: empty the lane edited last (else the top lane)
+    kRevSize,
+    kRevTone,
+    kDlyTime,
+    kDlyFeedback,
+    kLaneParams2,                         // blocks of 16 lanes for the SoundParams from kSpReverb on
+    kSnd2 = kLaneParams2 + (kNumSoundParams - kSoundParamsFront) * kLanes,   // their SOUND page mirrors
+    kPressure = kSnd2 + (kNumSoundParams - kSoundParamsFront),            // aftertouch sets a held pattern's level
     kNumParams
 };
 
-constexpr int laneParam(int sp, int lane) { return kLaneParams0 + sp * kLanes + lane; }
+constexpr int laneParam(int sp, int lane)
+{
+    return sp < kSoundParamsFront ? kLaneParams0 + sp * kLanes + lane
+                                  : kLaneParams2 + (sp - kSoundParamsFront) * kLanes + lane;
+}
+constexpr int sndParam(int sp) { return sp < kSoundParamsFront ? kSnd0 + sp : kSnd2 + (sp - kSoundParamsFront); }
+
+// The lane parameter at `index`: its SoundParam and lane, or false.
+inline bool laneParamAt(int index, int& sp, int& lane)
+{
+    int base = -1, first = 0;
+    if (index >= kLaneParams0 && index < kSnd0) { base = kLaneParams0; first = 0; }
+    else if (index >= kLaneParams2 && index < kSnd2) { base = kLaneParams2; first = kSoundParamsFront; }
+    if (base < 0) return false;
+    sp = first + (index - base) / kLanes;
+    lane = (index - base) % kLanes;
+    return true;
+}
+
+// The SoundParam of the SOUND page mirror at `index`, or -1.
+inline int mirrorAt(int index)
+{
+    if (index >= kSnd0 && index < kSnd0 + kSoundParamsFront) return index - kSnd0;
+    if (index >= kSnd2 && index < kPressure) return kSoundParamsFront + (index - kSnd2);
+    return -1;
+}
 
 enum Mode { kModeEdit = 0, kModeSound = 1 };
 // What the last note did, for the "Note In" monitor.
-enum NoteIn { kInNone = 0, kInStep, kInOut, kInSound, kInFire };
+enum NoteIn { kInNone = 0, kInStep, kInOut, kInSound, kInFire, kInPress, kInPressAll };
 enum Trigger { kTrigFire = 0, kTrigGate = 1, kTrigLoop = 2 };
 enum Voices { kVoicesMono = 0, kVoicesPoly = 1 };
 
@@ -310,6 +354,7 @@ struct Player
     double quarters = 0.0;      // time since the hit, in quarter notes
     int64_t lastStep = -1;
     float gain = 1.0f;
+    float pressure = -1.0f;     // last aftertouch while held, 0..1; -1 until some arrives
 };
 } // namespace
 
@@ -334,10 +379,10 @@ public:
         addParam(mpc::choiceParam("snd_lane", "Lane", laneChoices, 0));
 
         // Per-lane sound parameters. level/tune/decay/drive keep their 1.x ids.
-        for (int sp = 0; sp < kNumSoundParams; ++sp)
+        for (int sp = 0; sp < kSoundParamsFront; ++sp)
             for (int lane = 0; lane < kLanes; ++lane)
                 addParam(soundParam(sp, lane));
-        for (int sp = 0; sp < kNumSoundParams; ++sp)
+        for (int sp = 0; sp < kSoundParamsFront; ++sp)
             addParam(soundParam(sp, -1));
 
         addParam(mpc::floatParam("bus_drive", "Bus Drive", 0.0f, 100.0f, 0.0f, "%", 0));
@@ -359,6 +404,16 @@ public:
             addParam(mpc::intParam(("row_label_" + std::to_string(r + 1)).c_str(), ("Row " + std::to_string(r + 1)).c_str(),
                                    0, kLanes * kColors, 0));
         addParam(mpc::boolParam("clear", "Clear Lane", false));
+        addParam(mpc::floatParam("rev_size", "Rev Size", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(mpc::floatParam("rev_tone", "Rev Tone", 0.0f, 100.0f, 60.0f, "%", 0));
+        addParam(mpc::choiceParam("dly_time", "Dly Time", std::vector<std::string>(kDelayNames, kDelayNames + kDelayChoices), kDelayDefault));
+        addParam(mpc::floatParam("dly_feedback", "Dly Feedback", 0.0f, 90.0f, 35.0f, "%", 0));
+        for (int sp = kSoundParamsFront; sp < kNumSoundParams; ++sp)
+            for (int lane = 0; lane < kLanes; ++lane)
+                addParam(soundParam(sp, lane));
+        for (int sp = kSoundParamsFront; sp < kNumSoundParams; ++sp)
+            addParam(soundParam(sp, -1));
+        addParam(mpc::choiceParam("pressure", "Pressure", {"Off", "On"}, 1));
 
         for (int p = 0; p < kPatternSlots; ++p)
         {
@@ -401,7 +456,14 @@ public:
     {
         sampleRate_ = sampleRate > 1000.0 ? sampleRate : 44100.0;
         masterGain_ = dbToGain(get(kMaster));
-        for (int lane = 0; lane < kLanes; ++lane) laneGain_[lane] = targetLaneGain(lane);
+        for (int lane = 0; lane < kLanes; ++lane)
+        {
+            laneGain_[lane] = targetLaneGain(lane);
+            revSend_[lane] = sendAmount(kSpReverb, lane);
+            dlySend_[lane] = sendAmount(kSpDelay, lane);
+        }
+        reverb_.prepare(sampleRate_);
+        delay_.prepare(sampleRate_);
         reset();
     }
 
@@ -417,6 +479,9 @@ public:
         lastAbsoluteStep_ = -1;
         editStep_ = -1;
         toneL_ = toneR_ = 0.0f;
+        reverb_.clear();
+        delay_.clear();
+        revTail_ = dlyTail_ = 0;
         if (stagedStateReady_.exchange(false, std::memory_order_acq_rel))
         {
             for (int p = 0; p < kPatternSlots; ++p)
@@ -445,7 +510,8 @@ public:
         const int selected = selectedPattern();
         const int editLength = patternLength(selected);
 
-        float targetGain[kLanes], panL[kLanes], panR[kLanes];
+        float targetGain[kLanes], panL[kLanes], panR[kLanes], targetRev[kLanes], targetDly[kLanes];
+        bool revFed = false, dlyFed = false;
         Drive laneDrive[kLanes];
         FilterCoefs laneFilter[kLanes];
         for (int lane = 0; lane < kLanes; ++lane)
@@ -457,7 +523,22 @@ public:
             panR[lane] = std::sin(angle) * 1.41421356f;
             laneDrive[lane].set(get(laneParam(kSpDrive, lane)) * 0.01f);
             laneFilter[lane].set(get(laneParam(kSpFilter, lane)), get(laneParam(kSpReso, lane)) * 0.01f, sampleRate_);
+            targetRev[lane] = sendAmount(kSpReverb, lane);
+            targetDly[lane] = sendAmount(kSpDelay, lane);
+            revFed = revFed || targetRev[lane] > 0.0f || revSend_[lane] > 1.0e-4f;
+            dlyFed = dlyFed || targetDly[lane] > 0.0f || dlySend_[lane] > 1.0e-4f;
         }
+        reverb_.set(get(kRevSize) * 0.01f, get(kRevTone) * 0.01f);
+        {
+            const int div = mpc::clamp(getInt(kDlyTime), 0, kDelayChoices - 1);
+            const double tempo = (ctx.transport.tempoValid && ctx.transport.bpm > 1.0) ? ctx.transport.bpm : kFallbackBpm;
+            delay_.set(kDelayBeats[div] * 60.0 / tempo, get(kDlyFeedback) * 0.01f);
+        }
+        // The effects run while something is sent to them and for a while after (their tails).
+        const int64_t tailFrames = static_cast<int64_t>(sampleRate_ * kFxTailSeconds);
+        if (revFed) revTail_ = tailFrames;
+        if (dlyFed) dlyTail_ = tailFrames;
+        const bool runRev = revTail_ > 0, runDly = dlyTail_ > 0;
         Drive busDrive;
         busDrive.set(get(kBusDrive) * 0.01f);
         const float toneHz = get(kBusTone);
@@ -466,7 +547,11 @@ public:
 
         takeNewSamples();
         if (knobSyncPending_.exchange(false, std::memory_order_acq_rel)) syncSourceKnob();
-        if (clearRequest_.exchange(false, std::memory_order_acq_rel)) clearLane(selected, topLane());
+        if (clearRequest_.exchange(false, std::memory_order_acq_rel))
+        {
+            const int target = clearTarget_.load(std::memory_order_relaxed);
+            clearLane(selected, target >= 0 ? target : topLane());
+        }
         if (getBool(kClear)) set(kClear, 0.0f);   // the button springs back (also if the skin does not)
 
         // A sound tapped on the touchscreen (UI thread) is played here.
@@ -511,10 +596,12 @@ public:
             runPlayers(swing, quartersPerFrame, trigger);   // patterns fired from the trigger notes
 
             masterGain_ += 0.0015f * (targetMaster - masterGain_);
-            float left = 0.0f, right = 0.0f;
+            float left = 0.0f, right = 0.0f, revIn = 0.0f, dlyL = 0.0f, dlyR = 0.0f;
             for (int lane = 0; lane < kLanes; ++lane)
             {
                 laneGain_[lane] += 0.0015f * (targetGain[lane] - laneGain_[lane]);
+                revSend_[lane] += 0.0015f * (targetRev[lane] - revSend_[lane]);
+                dlySend_[lane] += 0.0015f * (targetDly[lane] - dlySend_[lane]);
                 Lane& ln = lanes_[lane];
                 if (!ln.voices[0].active && !ln.voices[1].active) continue;
                 float l = 0.0f, r = 0.0f;
@@ -523,8 +610,27 @@ public:
                 if (laneFilter[lane].on) { l = ln.filterL.run(l, laneFilter[lane]); r = ln.filterR.run(r, laneFilter[lane]); }
                 if (laneDrive[lane].active()) { l = laneDrive[lane].run(l); r = laneDrive[lane].run(r); }
                 if (!ln.voices[0].active && !ln.voices[1].active) { ln.filterL.clear(); ln.filterR.clear(); }
-                left += l * laneGain_[lane] * panL[lane];
-                right += r * laneGain_[lane] * panR[lane];
+                const float outL = l * laneGain_[lane] * panL[lane];
+                const float outR = r * laneGain_[lane] * panR[lane];
+                left += outL;
+                right += outR;
+                revIn += (outL + outR) * 0.5f * revSend_[lane];
+                dlyL += outL * dlySend_[lane];
+                dlyR += outR * dlySend_[lane];
+            }
+            if (runRev)
+            {
+                float wl = 0.0f, wr = 0.0f;
+                reverb_.process(revIn, wl, wr);
+                left += wl;
+                right += wr;
+            }
+            if (runDly)
+            {
+                float wl = 0.0f, wr = 0.0f;
+                delay_.process(dlyL, dlyR, wl, wr);
+                left += wl;
+                right += wr;
             }
             left *= kOutputScale;
             right *= kOutputScale;
@@ -551,6 +657,8 @@ public:
             if (std::fabs(ln.filterL.ic1) + std::fabs(ln.filterL.ic2) < 1.0e-15f) ln.filterL.clear();
             if (std::fabs(ln.filterR.ic1) + std::fabs(ln.filterR.ic2) < 1.0e-15f) ln.filterR.clear();
         }
+        if (runRev && (revTail_ -= ctx.numFrames) <= 0) { revTail_ = 0; reverb_.clear(); }
+        if (runDly && (dlyTail_ -= ctx.numFrames) <= 0) { dlyTail_ = 0; delay_.clear(); }
         if (std::fabs(toneL_) < 1.0e-15f) toneL_ = 0.0f;
         if (std::fabs(toneR_) < 1.0e-15f) toneR_ = 0.0f;
 
@@ -587,6 +695,7 @@ public:
         if (index == kPattern)
         {
             lastEdit_.store(-1, std::memory_order_relaxed);   // "Velocity" no longer edits a step of the old pattern
+            clearTarget_.store(-1, std::memory_order_relaxed);
             syncLengthMirror();
             refreshGrid();
             return;
@@ -600,12 +709,13 @@ public:
         }
         if (index == kGridLane)
         {
+            clearTarget_.store(-1, std::memory_order_relaxed);   // a lane chosen: "Clear Lane" means the top lane again
             refreshGrid();
             return;
         }
         if (index == kSoundLane)
         {
-            for (int sp = 0; sp < kNumSoundParams; ++sp) copyNormalised(laneParam(sp, soundLane()), kSnd0 + sp);
+            for (int sp = 0; sp < kNumSoundParams; ++sp) copyNormalised(laneParam(sp, soundLane()), sndParam(sp));
             syncSourceKnob();
             return;
         }
@@ -614,18 +724,17 @@ public:
             sourceKnobMoved();
             return;
         }
-        if (index >= kSnd0 && index < kSnd0 + kNumSoundParams)
+        if (mirrorAt(index) >= 0)
         {
             // A SOUND page control: write it to the lane shown there.
-            copyNormalised(index, laneParam(index - kSnd0, soundLane()));
+            copyNormalised(index, laneParam(mirrorAt(index), soundLane()));
             return;
         }
-        if (index >= kLaneParams0 && index < kSnd0)
+        int sp = 0, lane = 0;
+        if (laneParamAt(index, sp, lane))
         {
             // A lane's own parameter (automation, project load): keep the SOUND page in step.
-            const int sp = (index - kLaneParams0) / kLanes;
-            const int lane = (index - kLaneParams0) % kLanes;
-            if (lane == soundLane()) copyNormalised(index, kSnd0 + sp);
+            if (lane == soundLane()) copyNormalised(index, sndParam(sp));
             if (sp == kSpColor) gridDirty_.store(true, std::memory_order_relaxed);
         }
     }
@@ -647,6 +756,8 @@ public:
             else if (action == kInOut) out += "past end";
             else if (action == kInFire) out += "Fire " + std::to_string(a + 1);
             else if (action == kInSound) out += kLaneNames[a];
+            else if (action == kInPress) out += "Press " + std::to_string(a);
+            else if (action == kInPressAll) { out = "Press " + std::to_string(a) + " (all)"; }
             else out += "-";
             return true;
         }
@@ -819,7 +930,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 2500;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
+        info.version = 2600;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -847,6 +958,8 @@ private:
             case kSpFilter:  return mpc::logParam(id("cutoff_", "snd_cutoff").c_str(), name("Filter", "Filter").c_str(), 40.0f, 20000.0f, 20000.0f, "", 0);
             case kSpReso:    return mpc::floatParam(id("reso_", "snd_reso").c_str(), name("Reso", "Reso").c_str(), 0.0f, 100.0f, 0.0f, "%", 0);
             case kSpVelSens: return mpc::floatParam(id("velsens_", "snd_velsens").c_str(), name("VelSens", "Vel Sens").c_str(), 0.0f, 100.0f, 100.0f, "%", 0);
+            case kSpReverb:  return mpc::floatParam(id("reverb_", "snd_reverb").c_str(), name("Reverb", "Reverb").c_str(), 0.0f, 100.0f, 0.0f, "%", 0);
+            case kSpDelay:   return mpc::floatParam(id("delay_", "snd_delay").c_str(), name("Delay", "Delay").c_str(), 0.0f, 100.0f, 0.0f, "%", 0);
             case kSpColor:
             default:
             {
@@ -860,9 +973,9 @@ private:
     // Which SoundParam a parameter index belongs to (lane parameter or mirror), or -1.
     static int soundParamOf(int index)
     {
-        if (index >= kLaneParams0 && index < kSnd0) return (index - kLaneParams0) / kLanes;
-        if (index >= kSnd0 && index < kSnd0 + kNumSoundParams) return index - kSnd0;
-        return -1;
+        int sp = 0, lane = 0;
+        if (laneParamAt(index, sp, lane)) return sp;
+        return mirrorAt(index);
     }
 
     static uint8_t clampVel(int v) { return static_cast<uint8_t>(mpc::clamp(v, 1, 127)); }
@@ -927,6 +1040,9 @@ private:
         step = (row % rpl) * kGridSize + col;
         return lane < kLanes && step < patternLength(p);
     }
+
+    // A lane's reverb or delay send, 0..1 (muted lanes send nothing: their level is 0 anyway).
+    float sendAmount(int sp, int lane) const { return clampf(get(laneParam(sp, lane)) * 0.01f, 0.0f, 1.0f); }
 
     int laneColor(int lane) const { return mpc::clamp(getInt(laneParam(kSpColor, lane)), 0, kColors - 1); }
 
@@ -1040,6 +1156,7 @@ private:
         vel_[p][lane][step].store(static_cast<uint8_t>(v), std::memory_order_relaxed);
         bits_[p][lane].fetch_or(uint64_t(1) << step, std::memory_order_relaxed);
         lastEdit_.store(packEdit(p, lane, step), std::memory_order_relaxed);
+        clearTarget_.store(lane, std::memory_order_relaxed);
         if (getInt(kStepVel) != v) set(kStepVel, static_cast<float>(v));
         triggerLane(lane, static_cast<float>(v) / 127.0f);
         gridDirty_.store(true, std::memory_order_relaxed);
@@ -1056,6 +1173,7 @@ private:
         {
             const int p = selectedPattern();
             const uint64_t bit = uint64_t(1) << step;
+            clearTarget_.store(lane, std::memory_order_relaxed);
             const uint64_t old = on ? bits_[p][lane].fetch_or(bit, std::memory_order_relaxed)
                                     : bits_[p][lane].fetch_and(~bit, std::memory_order_relaxed);
             if (on && (old & bit) == 0)
@@ -1323,6 +1441,28 @@ private:
         pl.quarters = 0.0;
         pl.lastStep = -1;
         pl.gain = getInt(kPlayVel) != 0 ? static_cast<float>(velocity) / 127.0f : 1.0f;
+        pl.pressure = -1.0f;
+    }
+
+    // Aftertouch on a held trigger key (poly: that key, note >= 0; channel: every held key).
+    // With "Pressure" On it sets the level of the steps that follow; Note In shows it either way.
+    void handlePressure(int note, int value)
+    {
+        for (auto& pl : players_)
+            if (pl.active && pl.held && (note < 0 || pl.note == note))
+                pl.pressure = static_cast<float>(mpc::clamp(value, 0, 127)) / 127.0f;
+        const int action = note < 0 ? kInPressAll : kInPress;
+        noteIn_.store((note < 0 ? 0 : note) | (action << 8) | (mpc::clamp(value, 0, 127) << 12), std::memory_order_relaxed);
+        set(kNoteIn, static_cast<float>((getInt(kNoteIn) + 1) % 1000));
+        monitorDirty_.store(true, std::memory_order_relaxed);
+    }
+
+    // Level of a player's next step: its pressure once aftertouch arrived (and "Pressure" is On),
+    // else its hit's level. Light pressure stays audible.
+    float playerGain(const Player& pl, bool pressureOn) const
+    {
+        if (pressureOn && pl.pressure >= 0.0f) return 0.1f + 0.9f * pl.pressure;
+        return pl.gain;
     }
 
     void releasePattern(int note)
@@ -1338,6 +1478,7 @@ private:
 
     void runPlayers(float swing, double quartersPerFrame, int trigger)
     {
+        const bool pressureOn = getInt(kPressure) != 0;
         for (int p = 0; p < kPatternSlots; ++p)
         {
             Player& pl = players_[p];
@@ -1355,7 +1496,7 @@ private:
                     step = stepAtQuarters(pl.quarters, swing);
                 }
                 pl.lastStep = step;
-                if (step >= 0 && step < len) playStep(p, static_cast<int>(step), pl.gain);
+                if (step >= 0 && step < len) playStep(p, static_cast<int>(step), playerGain(pl, pressureOn));
             }
             pl.quarters += quartersPerFrame;
         }
@@ -1424,6 +1565,8 @@ private:
                 action = kInSound;
                 triggerLane(a, static_cast<float>(velocity) / 127.0f);
                 if (soundLane() != a) set(kSoundLane, static_cast<float>(a));   // the SOUND page follows
+                if (topLane() != a) set(kGridLane, static_cast<float>(a));      // and so does the grid
+                clearTarget_.store(-1, std::memory_order_relaxed);
             }
         }
         else if (key < kCells)
@@ -1445,6 +1588,14 @@ private:
         {
             releasePattern(event.note());
         }
+        else if (event.status() == 0xA0)
+        {
+            handlePressure(event.note(), event.data[2]);   // polyphonic aftertouch
+        }
+        else if (event.isAftertouch())
+        {
+            handlePressure(-1, event.data[1]);             // channel aftertouch
+        }
         else if (event.isAllNotesOff())
         {
             stopAllPlayers();
@@ -1462,6 +1613,10 @@ private:
     Player players_[kPatternSlots];
     float laneGain_[kLanes] = {};
     float toneL_ = 0.0f, toneR_ = 0.0f;
+    float revSend_[kLanes] = {}, dlySend_[kLanes] = {};
+    drumgrid::Reverb reverb_;
+    drumgrid::Delay delay_;
+    int64_t revTail_ = 0, dlyTail_ = 0;   // frames the effects keep running after their last input
 
     std::atomic<uint64_t> bits_[kPatternSlots][kLanes];
     std::atomic<uint8_t> vel_[kPatternSlots][kLanes][kSteps];
@@ -1498,6 +1653,7 @@ private:
 
     std::atomic<bool> clearRequest_{false}; // "Clear Lane" pressed, done by the next block
     std::atomic<int> lastEdit_{-1};      // step switched on last (packEdit), for "Velocity"
+    std::atomic<int> clearTarget_{-1};   // lane of the last grid change in the selected pattern, for "Clear Lane"
     std::atomic<int> noteIn_{-1};        // last note received and what it did, for "Note In"
 };
 

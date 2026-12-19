@@ -30,10 +30,11 @@
 - [x] 2.3: Modi Edit/Select/Sound (PLAY entfällt), Trigger-Noten ab Pad Note in jedem Mode, Layout folgt der Länge, Lanes-Fenster mit Lane-Namen, Keyboard schaltet nur ein, Loop-Schalter
 - [x] 2.4: Trigger auf 16 weißen Tasten (MPC-Pads: Notes, C Major, Start on root note), PATTERN-Pads wie die MPC angeordnet, Clear mit Bestätigung, feste Lane-Farben (Color), Samples nur noch aus Content (kein Laufwerks-Browser, kein Auto-Abspielen)
 - [x] 2.5: Feste Tasten: C-1 … B0 feuern Pattern 1–14, ab C1 Edit (Steps) oder Sound (16 Sounds); Select, Pad Note, Low Key entfallen; Top Lane (eine Lane pro Schritt), Button Clear Lane
+- [x] 2.6: Reverb und Delay (Send pro Lane, Einstellungen auf SETUP), Clear Lane trifft die zuletzt geänderte Lane, Sound-Mode setzt Top Lane, PATTERN in Lese-Reihenfolge, Seite HILFE, Aftertouch auf gehaltenen Trigger-Tasten (Pressure)
 
 ## Nächste Schritte
 
-### 1. Test von 2.5 auf der MPC Live III
+### 1. Test von 2.6 auf der MPC Live III
 - [ ] Plugin laden: erscheint es, stürzt nichts ab?
 - [ ] Raster antippen: schaltet jede Zelle, zeigt sie danach den richtigen Zustand?
 - [ ] Top Lane/Pattern/Length wechseln: aktualisiert sich das Raster samt Lane-Namen?
@@ -45,7 +46,9 @@
 - [ ] Weiße Tasten ab C1: schalten Steps ein (Edit), spielen die 16 Sounds und wählen die Lane auf SOUND (Sound); Velocity-Regler folgt
 - [ ] PATTERN-Seite: Pads antippen wählt das Pattern, die Auswahl leuchtet
 - [ ] Lane-Farben und Velocity-Helligkeit im Raster gut zu unterscheiden? Color auf SOUND ändert Raster und Namen?
-- [ ] Clear Lane: löscht die Top Lane des gewählten Patterns, der Button springt zurück? Holt die Undo-Funktion der MPC die Steps zurück?
+- [ ] Aftertouch: Kommt er von Keyboard und Pads an (Note In `… Press …`), pro Taste oder für den Kanal? Ändert er die Lautstärke eines gehaltenen Patterns hörbar?
+- [ ] Reverb/Delay: klingen sie, laufen sie ohne Aussetzer, folgt das Delay dem Tempo? Zeigt die MPC die Seite HILFE?
+- [ ] Clear Lane: löscht die zuletzt geänderte Lane des gewählten Patterns, der Button springt zurück? Holt die Undo-Funktion der MPC die Steps zurück?
 - [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
 - [ ] Ein Sample per `samples.txt` von der internen Platte laden, z.B. `kick = /media/MCP SATA/Expansions/…/Kick.wav`
 

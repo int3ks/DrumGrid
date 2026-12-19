@@ -759,7 +759,10 @@
           "param": "Playing",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Pressure",
+          "widget": "switch"
+        },
         "empty",
         "empty"
       ]
@@ -815,7 +818,10 @@
           "param": "Filter",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Reverb",
+          "widget": "knob"
+        },
         {
           "param": "Mute",
           "widget": "switch"
@@ -828,7 +834,10 @@
           "param": "Reso",
           "widget": "knob"
         },
-        "empty"
+        {
+          "param": "Delay",
+          "widget": "knob"
+        }
       ]
     },
     {
@@ -839,17 +848,30 @@
           "widget": "fader"
         },
         {
+          "param": "Rev Size",
+          "widget": "knob"
+        },
+        {
+          "param": "Dly Time",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
           "param": "Note In",
           "widget": "knob"
         },
-        "empty",
-        "empty",
         {
           "param": "Bus Drive",
           "widget": "knob"
         },
-        "empty",
-        "empty",
+        {
+          "param": "Rev Tone",
+          "widget": "knob"
+        },
+        {
+          "param": "Dly Feedback",
+          "widget": "knob"
+        },
         "empty",
         {
           "param": "Bus Tone",
@@ -862,6 +884,36 @@
         "empty",
         "empty",
         "empty"
+      ]
+    },
+    {
+      "name": "HILFE",
+      "controls": [
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty"
+      ],
+      "art": [
+        {
+          "image": "help.png",
+          "x": 23,
+          "y": 45,
+          "w": 1238,
+          "h": 559
+        }
       ]
     }
   ],
