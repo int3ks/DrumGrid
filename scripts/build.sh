@@ -14,6 +14,8 @@
 #   SDK_REF       SDK tag or branch to build against (default: v1.2)
 #   SDK_DIR       where the SDK is cloned (default: .sdk)
 #   BUILD_SUFFIX  appended to the zip name, e.g. a commit id for test builds
+#   DESKTOP       1 = also build the library for the MPC 3 desktop software (default: 0)
+#   DESKTOP_PLATFORMS  with DESKTOP=1: SDK platform list (default: windows-intel64; "all" or "this")
 #   PYTHON        python interpreter (default: python3)
 #   CXX           C++ compiler for the pad grid test (default: c++)
 
@@ -63,8 +65,14 @@ mkdir -p "$SDK_DIR/plugins/DrumGrid"
 (cd "$PLUGIN_SRC" && tar --exclude=./build --exclude=./dist --exclude=./DrumGrid-Info.txt -cf - .) |
     (cd "$SDK_DIR/plugins/DrumGrid" && tar -xf -)
 
-step "Building (native + arm32 + arm64, validator)"
-(cd "$SDK_DIR" && "$PY" tools/build.py plugins/DrumGrid)
+BUILD_ARGS=()
+if [[ "${DESKTOP:-0}" == "1" ]]; then
+    BUILD_ARGS=(--desktop --desktop-platforms "${DESKTOP_PLATFORMS:-windows-intel64}")
+    step "Building (native + arm32 + arm64 + desktop ${DESKTOP_PLATFORMS:-windows-intel64}, validator)"
+else
+    step "Building (native + arm32 + arm64, validator)"
+fi
+(cd "$SDK_DIR" && "$PY" tools/build.py plugins/DrumGrid ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"})
 
 # The generator cannot make pictures touchable: put a tap button over every grid cell and add
 # the PATTERN page pads, then check the patched skin again.

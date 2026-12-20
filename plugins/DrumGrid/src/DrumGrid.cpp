@@ -967,7 +967,7 @@ private:
         info.name = "DrumGrid";
         info.vendor = "int3ks";
         info.uniqueId = MPC_FOURCC('I', 'C', 'D', '6');
-        info.version = 2800;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
+        info.version = 2801;   // keep in step with plugin.json (major*1000 + minor*100 + patch)
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;

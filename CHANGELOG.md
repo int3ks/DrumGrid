@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1
+
+- Am Plugin ändert sich nichts. Neu für die Entwicklung: `scripts/dev.sh` baut DrumGrid und installiert es direkt per SSH auf der MPC oder in MPC 3 Desktop auf dem PC, ohne Release und SD-Karte (siehe README).
+
 ## 2.8.0
 
 - **Lauflicht im Raster:** Spielt das gewählte Pattern (abgefeuert oder mit Loop), leuchtet der laufende Step im Raster mit weißem Rand auf, in jeder sichtbaren Lane und auf leeren wie gesetzten Steps.

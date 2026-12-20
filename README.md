@@ -37,6 +37,23 @@ Das Skript prüft die Versionsnummern, klont das SDK (Tag `v1.2`) nach `.sdk/`, 
 | `dist/package/` | dasselbe entpackt, direkt kopierbar |
 | `dist/sounds.wav` | alle 16 Sounds nacheinander |
 
+## Direkt auf die MPC oder an den PC (Entwicklung)
+
+Ohne Release, Zip und SD-Karte, mit den Werkzeugen des SDK (`mpc_remote.py` per SSH, `mpc_local.py`):
+
+```bash
+scripts/dev.sh mpc            # bauen, per SSH auf die MPC kopieren
+scripts/dev.sh mpc --restart  # dazu die MPC-App neu starten (Erstinstallation, Skin-Änderungen)
+scripts/dev.sh desktop        # mit Windows-DLL bauen und in MPC 3 Desktop installieren
+scripts/dev.sh find           # MPCs im Netz anzeigen
+```
+
+**MPC:** Entwicklermodus an (Preferences → Info: Versionswert 3× antippen, Seriennummer 2×, Firmware-Version 1×; das startet den SSH-Server, Benutzer `root`), External Plugin Support an, MPC und PC im selben Netz. Ohne `--restart` danach DrumGrid auf dem Track entfernen und neu laden. `--restart` startet nur die MPC-App neu, Ungespeichertes geht verloren. Adresse und Passwort bei Bedarf über `MPC_ADDRESS` und `MPC_SSH_PASSWORD`.
+
+**PC:** MPC 3 Desktop ab 3.10.2. Läuft es schon: Tools → *Rescan External Plugins*, dann DrumGrid neu laden. Seit MPC 3.11 zeigt der Desktop die Touchscreen-Oberfläche der MPC in einem eigenen Fenster. `DESKTOP=1 scripts/build.sh` baut die DLL ohne Installation (`DESKTOP_PLATFORMS` für andere Plattformen). Das Release-Zip enthält sie nicht, weil sie nicht signiert ist.
+
+Unter Windows braucht `scripts/dev.sh` Git Bash, Python und den OpenSSH-Client von Windows.
+
 ## Projektstruktur
 
 ```text
@@ -48,6 +65,7 @@ plugins/DrumGrid/     das Plugin (wird ins SDK kopiert und gebaut)
   plugin.json         Metadaten (Name, Version, ID)
   README.md           Bedienungsanleitung
 scripts/build.sh      Build, Test, Paket
+scripts/dev.sh        bauen und direkt auf MPC oder MPC 3 Desktop installieren
 scripts/patch_skin.py Buttons über die Rasterzellen (nach dem Build)
 tests/                Pattern-/Raster-Test
 docs/TECHNIK.md       technische Notizen (Threads, Sequencer, Speicherformat)

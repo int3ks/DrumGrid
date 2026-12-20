@@ -7,7 +7,7 @@ Anweisungen für Claude in diesem Projekt.
 - Direkt auf `main` arbeiten, committen und pushen (`git push origin main`).
 - **Keine Pull Requests, keine Feature-Branches.** Gibt die Umgebung einen anderen Branch vor, die Arbeit trotzdem auf `main` pushen (`git push origin HEAD:main`).
 
-## Jede Änderung wird ein Release
+## Jeder Push wird ein Release
 
 Die Pipeline (`.github/workflows/build.yml`) legt das Release `v<version>` mit `drumgrid-<version>-mpc.zip` automatisch an, sobald auf `main` eine Version steht, für die es noch kein Release gibt. Deshalb bei **jedem** Push auf `main` die Version erhöhen:
 
@@ -16,6 +16,14 @@ Die Pipeline (`.github/workflows/build.yml`) legt das Release `v<version>` mit `
 3. `CHANGELOG.md`: neuer Abschnitt `## <version>` oben, auf Deutsch, was sich für den Benutzer ändert
 
 `scripts/build.sh` prüft, dass die drei zusammenpassen. Vor dem Push `bash scripts/build.sh` laufen lassen: Build, Validator, Host-Simulator und `tests/pad_grid_test.cpp` müssen ohne Fehler und Warnungen durchlaufen. Nach dem Push nachsehen, ob der Actions-Lauf grün ist und das Release entstanden ist.
+
+## Entwickeln ohne Release
+
+Zum Ausprobieren nicht pushen, sondern lokal bauen und direkt installieren (Claude Code auf Toms PC, im selben Netz wie die MPC; aus der Cloud-Umgebung ist die MPC nicht erreichbar):
+
+- `scripts/dev.sh mpc`: bauen und per SSH auf die MPC kopieren (Entwicklermodus und External Plugin Support an). Danach DrumGrid auf dem Track entfernen und neu laden. `--restart` startet die MPC-App neu (nötig bei Erstinstallation und Skin-Änderungen); vorher fragen, ob das Projekt gespeichert ist.
+- `scripts/dev.sh desktop`: mit Windows-DLL bauen und in MPC 3 Desktop (ab 3.10.2) installieren.
+- Dabei Version nicht erhöhen und nichts pushen. Erst wenn Tom es sagt: Version erhöhen, `scripts/build.sh`, pushen (wird das Release).
 
 ## Sonst
 

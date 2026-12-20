@@ -55,6 +55,13 @@
 - [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
 - [ ] Ein Sample per `samples.txt` von der internen Platte laden, z.B. `kick = /media/MCP SATA/Expansions/…/Kick.wav`
 
+### Entwicklungsablauf (2.8.1)
+- [ ] `scripts/dev.sh mpc` unter Windows (Git Bash): findet die MPC, kopiert per SSH, `--restart` startet die App neu? Braucht SSH ein Passwort?
+- [ ] Ohne Neustart: DrumGrid entfernen und neu laden lädt die neue Version?
+- [ ] Läuft `scripts/build.sh` unter Git Bash (Pattern-Test mit `-ldl`)? Sonst WSL
+- [ ] `scripts/dev.sh desktop`: DrumGrid in MPC 3 Desktop 3.11, Touchscreen-Fenster bedienbar?
+- [ ] Log per SSH mitlesen (`stderr` des Plugins landet laut SDK im Systemlog): passenden Befehl finden
+
 ### 2. Pads
 MPE ist mit 2.1 entfernt. Die Pads senden Noten wie ein Keyboard und tun, was ihre Note tut.
 - [x] 2.3: Pads und Keyboard werden über Notenbereiche getrennt: Trigger-Noten ab `Pad Note`, Keyboard ab `Low Key`. Pad und Keyboard, live und Sequencer lassen sich sonst nicht unterscheiden.
