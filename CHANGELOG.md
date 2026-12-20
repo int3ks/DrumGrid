@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.2
+
+- Am Plugin ändert sich nichts. Bauen und direkt installieren geht jetzt auch unter Windows: `scripts/build.py` und `scripts/dev.py` (Python) ersetzen die Bash-Skripte, der Pattern-Test wird mit dem Zig des SDK gebaut. Visual Studio und Bash sind nicht nötig (siehe README).
+
 ## 2.8.1
 
 - Am Plugin ändert sich nichts. Neu für die Entwicklung: `scripts/dev.sh` baut DrumGrid und installiert es direkt per SSH auf der MPC oder in MPC 3 Desktop auf dem PC, ohne Release und SD-Karte (siehe README).

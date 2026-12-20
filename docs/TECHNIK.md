@@ -14,7 +14,8 @@
 | `plugins/DrumGrid/plugin.json` | Metadaten für die MPC |
 | `plugins/DrumGrid/Content/` | Wird 1:1 in den Plugin-Ordner kopiert |
 | `plugins/DrumGrid/README.md` | Bedienungsanleitung, liegt jedem Release-Zip bei |
-| `scripts/build.sh` | Build, Skin-Patch, Tests und Zip mit dem offiziellen SDK |
+| `scripts/build.py` | Build, Skin-Patch, Tests und Zip mit dem offiziellen SDK (Windows, macOS, Linux) |
+| `scripts/dev.py` | baut und installiert direkt per SSH auf der MPC oder in MPC 3 Desktop |
 | `tests/pad_grid_test.cpp` | lädt das Plugin über VST2 und prüft Pattern, Raster, Tastatur, Velocity, Modi Edit/Sound, Trigger-Noten C-1 … B0, Top Lane, Lane-Farben, Clear Lane, Reverb-/Delay-Sends, Sample-Auswahl (mit Test-Plugin-Ordner über `MPC_PLUGIN_FOLDER`), SOUND-Seite, Speichern |
 | `.github/workflows/build.yml` | CI und Releases |
 
@@ -122,4 +123,4 @@ Der Framework-Chunk speichert alle Parameter über ihre `id`. Dazu kommt DrumGri
 
 ## Versionsnummer
 
-`plugin.json` (`2.8.0`) und `info.version` in `DrumGrid.cpp` (`2800` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.8.0`. `scripts/build.sh` prüft das.
+`plugin.json` (`2.8.2`) und `info.version` in `DrumGrid.cpp` (`2802` = Major × 1000 + Minor × 100 + Patch) müssen zusammenpassen, und `CHANGELOG.md` braucht einen Abschnitt `## 2.8.2`. `scripts/build.py` prüft das.

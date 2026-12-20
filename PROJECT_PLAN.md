@@ -55,11 +55,11 @@
 - [x] `DrumGrid-Info.txt` gelesen (19.12.2026): Plugin startet auf der MPC, alle 16 eingebauten Sounds geladen. Die interne Platte ist `/media/MCP SATA` (Expansions, Projects, samples), die SD-Karte `/media/SdCard`; das Plugin kann beide lesen.
 - [ ] Ein Sample per `samples.txt` von der internen Platte laden, z.B. `kick = /media/MCP SATA/Expansions/…/Kick.wav`
 
-### Entwicklungsablauf (2.8.1)
-- [ ] `scripts/dev.sh mpc` unter Windows (Git Bash): findet die MPC, kopiert per SSH, `--restart` startet die App neu? Braucht SSH ein Passwort?
+### Entwicklungsablauf (2.8.1/2.8.2)
+- [ ] `python scripts/build.py` unter Windows: Build, Host-Simulator und Pattern-Test (mit Zig gebaut) laufen durch?
+- [ ] `python scripts/dev.py mpc` unter Windows: findet die MPC, kopiert per SSH, `--restart` startet die App neu? Braucht SSH ein Passwort?
 - [ ] Ohne Neustart: DrumGrid entfernen und neu laden lädt die neue Version?
-- [ ] Läuft `scripts/build.sh` unter Git Bash (Pattern-Test mit `-ldl`)? Sonst WSL
-- [ ] `scripts/dev.sh desktop`: DrumGrid in MPC 3 Desktop 3.11, Touchscreen-Fenster bedienbar?
+- [ ] `python scripts/dev.py desktop`: DrumGrid in MPC 3 Desktop 3.11, Touchscreen-Fenster bedienbar?
 - [ ] Log per SSH mitlesen (`stderr` des Plugins landet laut SDK im Systemlog): passenden Befehl finden
 
 ### 2. Pads
@@ -87,5 +87,5 @@ Der Laufwerks-Browser aus 2.2/2.3 hat auf der MPC nicht funktioniert (Vorschau-L
 - Nichts als Feature ausgeben, was nicht auf der MPC getestet ist.
 - Im Audio-Thread keine Dateizugriffe, keine Speicheranforderung, keine Locks.
 - Parameter nur hinten anhängen, IDs nie ändern (alte Projekte müssen laden).
-- Bei jeder Version: `plugin.json`, `info.version` und `CHANGELOG.md` anpassen (`scripts/build.sh` prüft das).
+- Bei jeder Version: `plugin.json`, `info.version` und `CHANGELOG.md` anpassen (`scripts/build.py` prüft das).
 - Keine Roland-Samples; eigene Synthese oder sauber lizenzierte Samples.

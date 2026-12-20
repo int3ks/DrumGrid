@@ -204,7 +204,7 @@ def font(size, weight="Bold"):
         path = os.path.join(d, "TitilliumWeb-%s.ttf" % weight)
         if os.path.isfile(path):
             return ImageFont.truetype(path, size)
-    raise SystemExit("art.py: TitilliumWeb-%s.ttf not found (run scripts/build.sh once to fetch the SDK)" % weight)
+    raise SystemExit("art.py: TitilliumWeb-%s.ttf not found (run python scripts/build.py once to fetch the SDK)" % weight)
 
 
 def pattern_pad(number, on):

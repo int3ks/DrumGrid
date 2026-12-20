@@ -16,9 +16,56 @@
 
 #include "mpc_vst2_abi.h"
 
+#include <string>
+
+// Platform layer: load the plugin library, make folders, a temp folder, an environment variable.
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <direct.h>
+#include <io.h>
+#include <stdlib.h>
+namespace os {
+inline void* loadLibrary(const char* path) { return reinterpret_cast<void*>(::LoadLibraryA(path)); }
+inline void* symbol(void* lib, const char* name)
+{
+    return reinterpret_cast<void*>(::GetProcAddress(reinterpret_cast<HMODULE>(lib), name));
+}
+inline std::string loadError() { return "Windows error " + std::to_string(::GetLastError()); }
+inline void makeDir(const std::string& path) { ::_mkdir(path.c_str()); }
+inline std::string makeTempDir()
+{
+    char base[MAX_PATH] = {};
+    ::GetTempPathA(MAX_PATH, base);
+    std::string dir = std::string(base) + "drumgrid-test-XXXXXX";
+    ::_mktemp_s(&dir[0], dir.size() + 1);
+    ::_mkdir(dir.c_str());
+    return dir;
+}
+inline void setEnv(const char* name, const std::string& value)
+{
+    ::_putenv_s(name, value.c_str());               // the CRT's copy (getenv)
+    ::SetEnvironmentVariableA(name, value.c_str()); // the process's copy
+}
+} // namespace os
+#else
 #include <dlfcn.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
+namespace os {
+inline void* loadLibrary(const char* path) { return ::dlopen(path, RTLD_NOW | RTLD_LOCAL); }
+inline void* symbol(void* lib, const char* name) { return ::dlsym(lib, name); }
+inline std::string loadError() { const char* e = ::dlerror(); return e ? e : "unknown error"; }
+inline void makeDir(const std::string& path) { ::mkdir(path.c_str(), 0755); }
+inline std::string makeTempDir()
+{
+    char tmpl[] = "/tmp/drumgrid-test-XXXXXX";
+    return ::mkdtemp(tmpl);
+}
+inline void setEnv(const char* name, const std::string& value) { ::setenv(name, value.c_str(), 1); }
+} // namespace os
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -84,9 +131,9 @@ struct Plugin
 
     explicit Plugin(const char* path)
     {
-        void* lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
-        if (!lib) { std::printf("cannot load %s: %s\n", path, dlerror()); std::exit(2); }
-        auto entry = reinterpret_cast<AEffect* (*)(audioMasterCallback)>(dlsym(lib, "VSTPluginMain"));
+        void* lib = os::loadLibrary(path);
+        if (!lib) { std::printf("cannot load %s: %s\n", path, os::loadError().c_str()); std::exit(2); }
+        auto entry = reinterpret_cast<AEffect* (*)(audioMasterCallback)>(os::symbol(lib, "VSTPluginMain"));
         e = entry(hostCallback);
         disp(effOpen);
         disp(effSetSampleRate, 0, 0, nullptr, 44100.0f);
@@ -635,7 +682,7 @@ void writeWav(const std::string& path, float amplitude)
     const int frames = 8820;   // 0.2 s at 44.1 kHz, 1 kHz sine
     std::vector<int16_t> pcm(frames);
     for (int i = 0; i < frames; ++i)
-        pcm[i] = static_cast<int16_t>(std::lround(32767.0 * amplitude * std::sin(2.0 * M_PI * 1000.0 * i / 44100.0)));
+        pcm[i] = static_cast<int16_t>(std::lround(32767.0 * amplitude * std::sin(2.0 * 3.14159265358979323846 * 1000.0 * i / 44100.0)));
     auto u32 = [](FILE* f, uint32_t v) { std::fwrite(&v, 4, 1, f); };
     auto u16 = [](FILE* f, uint16_t v) { std::fwrite(&v, 2, 1, f); };
     FILE* f = std::fopen(path.c_str(), "wb");
@@ -650,15 +697,14 @@ void writeWav(const std::string& path, float amplitude)
 void makeDirs(const std::string& path)
 {
     for (size_t i = 1; i <= path.size(); ++i)
-        if (i == path.size() || path[i] == '/') ::mkdir(path.substr(0, i).c_str(), 0755);
+        if (i == path.size() || path[i] == '/') os::makeDir(path.substr(0, i));
 }
 
 // A fake plugin folder (given to the plugin through MPC_PLUGIN_FOLDER) whose Content holds four
 // WAVs in two subfolders and a text file that must not show up.
 std::string makePluginFolder()
 {
-    char tmpl[] = "/tmp/drumgrid-test-XXXXXX";
-    const std::string root = std::string(::mkdtemp(tmpl)) + "/int3ks - VST - DrumGrid";
+    const std::string root = os::makeTempDir() + "/int3ks - VST - DrumGrid";
     const std::string kicks = root + "/Content/Kicks";
     const std::string snares = root + "/Content/Snares";
     makeDirs(kicks);
@@ -879,7 +925,7 @@ int main(int argc, char** argv)
 {
     if (argc < 2) { std::printf("usage: %s <drumgrid library>\n", argv[0]); return 2; }
     const std::string folder = makePluginFolder();
-    ::setenv("MPC_PLUGIN_FOLDER", folder.c_str(), 1);
+    os::setEnv("MPC_PLUGIN_FOLDER", folder);
     Plugin p(argv[1]);
 
     testDefaults(p);

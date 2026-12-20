@@ -44,7 +44,7 @@ jobs:
           # must not come from the cache: on another runner type they die with SIGILL.
           rm -f .sdk/.sdk-tools/host_sim .sdk/.sdk-tools/pad_grid_test
           rm -rf .sdk/plugins/DrumGrid/build
-          bash scripts/build.sh
+          python scripts/build.py
 
       - name: Upload plugin for the SD card
         uses: actions/upload-artifact@v4
